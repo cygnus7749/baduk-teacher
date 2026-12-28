@@ -1,0 +1,143 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { dayOf, finish, fresh, loadProgress, miss, more, openDay, saveProgress } from '../../src/progress.js';
+
+const PUZZLES = [1, 2, 3, 4].flatMap((stage) => Array.from({ length: 30 }, (_, i) => ({ id: `${stage}-${i}`, stage })));
+const noon = (day) => new Date(2027, 0, day, 12); // January 2027
+const stageOf = (id) => Number(id[0]);
+const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)) }; };
+/** Finishes everything that is left today. `right(id)` says how it went. */
+function solve(progress, date, right = () => true) {
+  let now = progress;
+  while (now.at < now.list.length) now = finish(right(now.list[now.at]) ? now : miss(now), date);
+  return now;
+}
+
+test('새벽 3시 59분은 어제, 4시는 오늘이다', () => {
+  assert.equal(dayOf(new Date(2026, 11, 29, 3, 59)), '2026-12-28');
+  assert.equal(dayOf(new Date(2026, 11, 29, 4, 0)), '2026-12-29');
+  assert.equal(dayOf(new Date(2027, 0, 1, 0, 30)), '2026-12-31');
+});
+
+test('첫날은 1계단 새 문제 다섯 개이고, 다시 열어도 같다', () => {
+  const first = openDay(fresh(), noon(1), PUZZLES);
+  assert.deepEqual(first.list, ['1-0', '1-1', '1-2', '1-3', '1-4']);
+  const later = finish(first, noon(1));
+  assert.equal(openDay(later, noon(1), PUZZLES), later);
+  assert.deepEqual([later.at, later.results], [1, [true]]);
+});
+
+test('틀린 문제는 사흘 뒤, 그때 맞히면 이레 뒤, 또 맞히면 졸업한다', () => {
+  let p = solve(openDay(fresh(), noon(1), PUZZLES), noon(1), (id) => id !== '1-2');
+  assert.deepEqual(p.reviews, { '1-2': { step: 0, due: '2027-01-04' } });
+  assert.ok(!openDay(p, noon(3), PUZZLES).list.includes('1-2'));
+  p = openDay(p, noon(4), PUZZLES);
+  assert.equal(p.list[0], '1-2');
+  p = solve(p, noon(4));
+  assert.deepEqual(p.reviews, { '1-2': { step: 1, due: '2027-01-11' } });
+  p = solve(openDay(p, noon(11), PUZZLES), noon(11));
+  assert.deepEqual(p.reviews, {});
+});
+
+test('다시 만난 문제를 또 틀리면 다시 사흘 뒤다', () => {
+  let p = solve(openDay(fresh(), noon(1), PUZZLES), noon(1), (id) => id !== '1-2');
+  p = solve(openDay(p, noon(4), PUZZLES), noon(4));
+  p = solve(openDay(p, noon(11), PUZZLES), noon(11), (id) => id !== '1-2');
+  assert.deepEqual(p.reviews['1-2'], { step: 0, due: '2027-01-14' });
+});
+
+test('다시 만나는 문제는 날짜가 된 것만, 오래된 것부터 두 개까지 앞에 넣는다', () => {
+  const p = { ...fresh(), seen: ['1-0', '1-1', '1-2', '1-3'], reviews: {
+    '1-0': { step: 0, due: '2027-01-05' }, '1-1': { step: 0, due: '2027-01-03' }, '1-2': { step: 1, due: '2027-01-04' }, '1-3': { step: 0, due: '2027-01-09' } } };
+  assert.deepEqual(openDay(p, noon(6), PUZZLES).list, ['1-1', '1-2', '1-4', '1-5', '1-6']);
+});
+
+test('새 문제 열 개 가운데 여덟 개를 맞히면 올라가고, 네 개 이하면 내려간다', () => {
+  const after = (stage, wrong) => { // ten new problems on one day, `wrong` of them missed
+    let p = openDay({ ...fresh(), stage }, noon(1), PUZZLES);
+    let n = 0;
+    p = solve(p, noon(1), () => n++ >= wrong);
+    p = solve(more(p, noon(1), PUZZLES), noon(1), () => n++ >= wrong);
+    return p;
+  };
+  assert.deepEqual([after(1, 2).stage, after(1, 2).recent], [2, []]);
+  assert.deepEqual([after(2, 3).stage, after(2, 3).recent.length], [2, 10]);
+  assert.equal(after(2, 5).stage, 2);
+  assert.deepEqual([after(2, 6).stage, after(2, 6).recent], [1, []]);
+  assert.equal(after(1, 10).stage, 1);
+  assert.equal(after(4, 0).stage, 4);
+});
+
+test('다시 만난 문제의 결과는 계단에 넣지 않는다', () => {
+  const p = openDay({ ...fresh(), seen: ['1-0'], reviews: { '1-0': { step: 0, due: '2027-01-01' } } }, noon(2), PUZZLES);
+  assert.deepEqual(solve(p, noon(2)).recent, [true, true, true, true]);
+});
+
+test('2계단부터는 새 문제 가운데 하나가 한 계단 쉬운 문제다', () => {
+  assert.deepEqual(openDay({ ...fresh(), stage: 3 }, noon(1), PUZZLES).list.map(stageOf), [2, 3, 3, 3, 3]);
+});
+
+test('쉰 날의 문제는 쌓이지 않고, 풀지 않은 문제는 본 것으로 치지 않는다', () => {
+  const p = finish(openDay(fresh(), noon(1), PUZZLES), noon(1));
+  const back = openDay(p, noon(9), PUZZLES);
+  assert.deepEqual(back.list, ['1-1', '1-2', '1-3', '1-4', '1-5']);
+  assert.deepEqual([back.at, back.results, back.missed], [0, [], false]);
+});
+
+test('휴대폰 시계가 뒤로 가도 새 날로 본다', () => {
+  const ahead = openDay(fresh(), noon(20), PUZZLES);
+  assert.equal(openDay(ahead, noon(2), PUZZLES).day, '2027-01-02');
+});
+
+test('틀린 뒤 저장하고 다시 읽어도 missed가 남는다', () => {
+  globalThis.localStorage = memory();
+  assert.equal(saveProgress(miss(openDay(fresh(), noon(1), PUZZLES))), true);
+  const p = openDay(loadProgress(), noon(1), PUZZLES);
+  assert.deepEqual([p.missed, p.at], [true, 0]);
+  assert.deepEqual(finish(p, noon(1)).results, [false]);
+});
+
+test('모음에서 사라진 문제는 건너뛴다', () => {
+  const p = { ...openDay(fresh(), noon(1), PUZZLES), reviews: { gone: { step: 0, due: '2027-01-01' } } };
+  p.list = ['1-0', 'gone', '1-2', '1-3', '1-4'];
+  p.at = 1;
+  p.results = [true];
+  p.missed = true;
+  const same = openDay(p, noon(1), PUZZLES);
+  assert.deepEqual([same.list, same.at, same.results, same.missed], [['1-0', '1-2', '1-3', '1-4'], 1, [true], false]);
+  assert.ok(!openDay(p, noon(5), PUZZLES).list.includes('gone'));
+});
+
+test('깨진 저장, 막힌 저장에서는 fresh()로 시작한다', () => {
+  for (const text of ['{oops', 'null', '5', '{}', JSON.stringify({ ...fresh(), list: 'x' }), JSON.stringify({ ...fresh(), stage: 9 }), JSON.stringify({ ...fresh(), reviews: { a: null } }), JSON.stringify({ ...fresh(), at: 3 })]) {
+    globalThis.localStorage = memory();
+    localStorage.setItem('baduk-puzzles/v1', text);
+    assert.deepEqual(loadProgress(), fresh(), text);
+  }
+  const blocked = () => { throw new Error('blocked'); };
+  globalThis.localStorage = { getItem: blocked, setItem: blocked };
+  assert.deepEqual(loadProgress(), fresh());
+  assert.equal(saveProgress(fresh()), false);
+});
+
+test('한 계단이 바닥나면 위에서, 그다음 아래에서 채운다', () => {
+  const seen = PUZZLES.filter((p) => p.stage === 1).map((p) => p.id);
+  assert.deepEqual(openDay({ ...fresh(), seen }, noon(1), PUZZLES).list.map(stageOf), [2, 2, 2, 2, 2]);
+  const upper = PUZZLES.filter((p) => p.stage === 4).map((p) => p.id);
+  assert.deepEqual(openDay({ ...fresh(), stage: 4, seen: upper }, noon(1), PUZZLES).list.map(stageOf), [3, 3, 3, 3, 3]);
+});
+
+test('모든 문제를 다 풀면 오래전에 본 것부터 다시 나온다', () => {
+  const seen = [...PUZZLES.map((p) => p.id)].reverse();
+  const p = { ...fresh(), seen, reviews: { [seen[1]]: { step: 0, due: '2027-02-01' } } };
+  const open = openDay(p, noon(1), PUZZLES);
+  assert.deepEqual(open.list, [seen[0], ...seen.slice(2, 6)]);
+  assert.equal(finish(open, noon(1)).seen.at(-1), seen[0]);
+});
+
+test('다섯 문제 더: 끝낸 것 뒤에 이어지고 겹치지 않는다', () => {
+  const p = more(solve(openDay(fresh(), noon(1), PUZZLES), noon(1)), noon(1), PUZZLES);
+  assert.deepEqual([p.list.length, p.at, p.results.length], [5, 0, 0]);
+  assert.deepEqual(p.list, ['1-5', '1-6', '1-7', '1-8', '1-9']);
+  assert.equal(openDay(p, noon(1), PUZZLES), p);
+});
