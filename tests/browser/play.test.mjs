@@ -111,3 +111,13 @@ for (const viewport of [{ width: 360, height: 640 }, { width: 390, height: 844 }
     await check();
   }));
 }
+
+test('어디를 볼까요?를 누르면 둘 만한 곳이 표시되고, 흐린 돌을 놓아도 남는다', () => withApp({ init: () => {
+  window.fake = () => { const humanPolicy = Array(82).fill(0); for (const q of [30, 40, 50]) humanPolicy[q] = 0.3; return { humanPolicy }; };
+} }, async (app) => {
+  await app.press('어디를 볼까요?');
+  await app.sees('둘 만한 곳입니다');
+  assert.equal(await app.page.locator('#board .mark').count(), 3);
+  await app.tap('E5');
+  assert.deepEqual([await app.page.locator('#board .mark').count(), await app.ghosts()], [3, 1]);
+}));

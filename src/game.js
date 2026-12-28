@@ -1,4 +1,5 @@
 import { PASS } from './engine.js';
+import { pickSpots } from './hint.js';
 import { FIRST_LEVEL, nextLevel } from './level.js';
 import { chooseMove } from './opponent.js';
 import { boardAt, play } from './rules.js';
@@ -23,6 +24,8 @@ export function createGame({ engine, saved, rng = Math.random, onChange }) {
   const state = saved ? { ...blank(saved), ...saved } : blank();
   let run = 0; // answers that belong to an earlier run are dropped
   let before = null; // { length, look: Promise<Analysis> } for the position Black faces
+
+  let hintedAt = -1; // the move for which the marks on the board are a hint
 
   function change(patch) {
     Object.assign(state, patch);
@@ -148,6 +151,7 @@ export function createGame({ engine, saved, rng = Math.random, onChange }) {
 
   function takeBack() {
     state.moves = state.moves.slice(0, -1);
+    hintedAt = -1;
     change({ pending: null, marks: [] });
     think(yourTurn);
   }
@@ -159,7 +163,7 @@ export function createGame({ engine, saved, rng = Math.random, onChange }) {
       if (state.phase !== 'you') return;
       const result = play(boardAt(state.moves), { color: 'B', point });
       if (!result.ok) return change({ ghost: null, message: words.illegal(result.reason) });
-      if (state.ghost !== point) return change({ ghost: point, message: '', marks: [] });
+      if (state.ghost !== point) return change({ ghost: point, message: '', marks: hintedAt === state.moves.length ? state.marks : [] });
       place(point);
     },
 
@@ -167,6 +171,7 @@ export function createGame({ engine, saved, rng = Math.random, onChange }) {
       if (state.phase !== 'you') return;
       const { moves } = state;
       if (state.warnedAt === moves.length) return place(PASS);
+      hintedAt = -1;
       think(async (ask) => {
         change({ phase: 'checking', ghost: null, message: '', marks: [] });
         const root = await ask(lookBefore(moves));
@@ -175,6 +180,21 @@ export function createGame({ engine, saved, rng = Math.random, onChange }) {
         if (isFinished({ root, passed })) return place(PASS);
         const marks = openPoints(boardAt(moves), root.ownership, passed.ownership);
         change({ phase: 'you', warnedAt: moves.length, message: marks.length ? words.NOT_SETTLED : words.NOT_OVER, marks });
+      });
+    },
+
+    /** Marks a few places worth a look. */
+    hint() {
+      if (state.phase !== 'you') return;
+      const { moves } = state;
+      think(async (ask) => {
+        change({ phase: 'checking', ghost: null, message: '', marks: [] });
+        before = { length: moves.length, look: engine.analyze(moves, { visits: VISITS, human: true, ownership: true }) };
+        const root = await ask(before.look);
+        completeLog(root.lead);
+        const marks = await ask(pickSpots(engine, moves, root));
+        hintedAt = moves.length;
+        change({ phase: 'you', marks, message: marks.length > 1 ? words.SPOTS : marks.length ? words.ONE_SPOT : words.HARDLY_ANY_LEFT });
       });
     },
 
@@ -212,6 +232,7 @@ export function createGame({ engine, saved, rng = Math.random, onChange }) {
     /** Drops this game without counting it. */
     restart(keep = state) {
       before = null;
+      hintedAt = -1;
       change(blank(keep));
       think(yourTurn);
     },

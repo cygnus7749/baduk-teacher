@@ -34,6 +34,8 @@ export const NOT_SURE = '이 부분은 저도 확실하지 않습니다.';
 export const HARDLY_ANY_LEFT = '이제 더 둘 곳이 거의 없습니다. 한 수 쉬면 집을 셉니다.';
 export const NOT_SETTLED = '아직 정해지지 않은 곳이 있습니다. 표시한 곳을 살펴보십시오. 그래도 쉬려면 한 번 더 누르십시오.';
 export const NOT_OVER = '아직 끝나지 않았습니다. 지금 쉬면 집을 잃을 수 있습니다. 그래도 쉬려면 한 번 더 누르십시오.';
+export const SPOTS = '둘 만한 곳입니다. 제 계산으로는 이 가운데 하나가 가장 큽니다.';
+export const ONE_SPOT = '제 계산으로는 지금 이 자리가 가장 큽니다.';
 export const APP_PASSED = '상대가 한 수 쉬었습니다.';
 export const ENGINE_STOPPED = '엔진이 멈췄습니다. 판은 저장되어 있습니다. 페이지를 다시 열어 주십시오.';
 

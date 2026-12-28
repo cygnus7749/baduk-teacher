@@ -286,3 +286,69 @@ test('더 낫다는 자리에 두어 보아도 낫지 않으면 되묻지 않고
   await put(g, 'A1'); await myTurn(g);
   assert.deepEqual([g.state.asks, g.state.log[0].sure, g.state.log[0].fact], [0, false, null]);
 });
+
+/** People like D4 and F6 as well as E5. */
+const threeSpots = () => { const humanPolicy = Array(82).fill(0); for (const n of ['D4', 'E5', 'F6']) humanPolicy[p(n)] = 0.3; return { humanPolicy }; };
+const spots = ['D4', 'E5', 'F6'].map(p).sort((a, b) => a - b);
+
+test('힌트를 본 뒤 흐린 돌을 옮겨도 표시가 남고, 돌을 놓으면 사라진다', async () => {
+  const g = start(threeSpots);
+  await myTurn(g);
+  g.tap(p('C3'));
+  g.hint();
+  await myTurn(g);
+  assert.deepEqual([g.state.marks, g.state.ghost], [spots, null]);
+  assert.equal(g.state.message, '둘 만한 곳입니다. 제 계산으로는 이 가운데 하나가 가장 큽니다.');
+  g.tap(p('E5')); g.tap(p('D4'));
+  assert.deepEqual(g.state.marks, spots);
+  g.tap(p('D4'));
+  assert.deepEqual(g.state.marks, []);
+  await myTurn(g);
+  g.tap(p('C3'));
+  assert.deepEqual(g.state.marks, []);
+});
+
+test('한 곳뿐이면 그 자리가 가장 크다고만 말한다', async () => {
+  const g = start();
+  await myTurn(g);
+  g.hint();
+  await until(() => g.state.phase === 'you');
+  assert.deepEqual([g.state.marks.includes(p('E5')), g.state.marks.length], [true, 2]); // the only free point people like, and the best
+  const alone = start(() => ({ humanPolicy: Array(82).fill(0) }));
+  await myTurn(alone);
+  alone.hint();
+  await myTurn(alone);
+  assert.deepEqual([alone.state.marks, alone.state.message], [[p('E5')], '제 계산으로는 지금 이 자리가 가장 큽니다.']);
+});
+
+test('엔진이 계산하는 동안 두 번 눌러도 한 번만 계산한다', async () => {
+  const count = async (times) => {
+    const engine = engineWith(threeSpots);
+    const g = createGame({ engine, rng: () => 0.5, saved: null, onChange() {} });
+    await myTurn(g);
+    for (let i = 0; i < 5; i++) await new Promise((ok) => setImmediate(ok));
+    const before = engine.calls;
+    for (let i = 0; i < times; i++) g.hint();
+    assert.equal(g.state.phase, 'checking');
+    await myTurn(g);
+    return engine.calls - before;
+  };
+  assert.equal(await count(2), await count(1));
+});
+
+test('더 둘 곳이 없으면 이제 더 둘 곳이 거의 없습니다라고 말한다', async () => {
+  const g = start(() => ({ best: PASS }));
+  await myTurn(g);
+  g.hint();
+  await myTurn(g);
+  assert.deepEqual([g.state.marks, g.state.message], [[], '이제 더 둘 곳이 거의 없습니다. 한 수 쉬면 집을 셉니다.']);
+});
+
+test('힌트를 보느라 상대 수의 결과를 놓치지 않는다', async () => {
+  const g = start((moves) => ({ lead: moves.length, best: p('C3') })); // E5 is taken
+  await put(g, 'E5');
+  await myTurn(g);
+  g.hint(); // before the look that would have written it down
+  await myTurn(g);
+  assert.equal(g.state.log.at(-1).leadAfter, 2);
+});

@@ -54,7 +54,7 @@ function turn({ phase, moves, ghost, message, marks }) {
   const hint = ghost !== null ? '같은 자리를 한 번 더 누르면 놓입니다.' : moves.length ? '' : '줄이 만나는 곳을 눌러 검은 돌을 놓아 보십시오.';
   show({
     title: '둘 차례입니다', sub, text: message || hint, board: { ...board, onTap: game.tap },
-    buttons: [['한 수 쉬기', game.pass, 'half'], ['그만두기', () => { leaving = true; render(); }, 'half'], toPuzzles('문제로', 'half')],
+    buttons: [['어디를 볼까요?', game.hint, 'half'], toPuzzles('문제로', 'half'), ['한 수 쉬기', game.pass, 'half'], ['그만두기', () => { leaving = true; render(); }, 'half']],
   });
 }
 
