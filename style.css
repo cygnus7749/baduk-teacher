@@ -30,6 +30,9 @@ main { flex: 1 0 auto; display: flex; flex-direction: column; justify-content: s
 #rows div { display: flex; justify-content: space-between; gap: 12px; }
 #rows .total { font-weight: 700; }
 #rows dd { margin: 0; white-space: nowrap; }
+/* A screen without a board has room for wider rows. */
+#frame[hidden] + main #rows div { align-items: center; min-height: 48px; border-bottom: 1px solid #4a3f36; }
+#frame[hidden] + main #rows dt { color: var(--soft); }
 progress { width: 100%; height: 14px; accent-color: var(--main); }
 #buttons, #choices { display: flex; flex-wrap: wrap; gap: 8px; }
 button { flex: 1 1 100%; min-height: 52px; border: 1px solid var(--edge); border-radius: 10px; background: transparent; color: var(--text); font: inherit; cursor: pointer; }

@@ -12,6 +12,7 @@ export async function open(path = '/check/', { onRequest, viewport = { width: 39
   const context = await browser.newContext({ viewport });
   if (init) await context.addInitScript(init);
   const page = await context.newPage();
+  page.setDefaultTimeout(8000);
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   const close = async () => { await browser.close(); server.closeAllConnections(); server.close(); };

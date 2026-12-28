@@ -65,7 +65,17 @@ export const CANNOT_COUNT = { doubtful: '누구의 집인지 확실하지 않은
 // --- problems: only what is counted on the board or proved by src/solve.js ---
 const times = (n) => COUNTS[n] ?? n;
 const places = (n) => (COUNTS[n] ? `${COUNTS[n]} 곳` : `${n}곳`);
+const ORDER = ['첫', '두', '세', '네', '다섯'];
+const problems = (n) => `${times(n)} 문제`;
 export const puzzleWords = {
+  where: (at, total) => `${problems(total)} 가운데 ${ORDER[at] ?? at + 1} 번째`,
+  mix: (total, again) => [total - again && `새 문제 ${times(total - again)} 개`, again && `다시 만난 문제 ${times(again)} 개`].filter(Boolean).join(', '),
+  all: (n) => `${problems(n)}를 모두 풀었습니다`,
+  kind: ({ kind }) => `${{ catch: '흰 돌 잡기', save: '내 돌 살리기', live: '잡히지 않는 모양 만들기' }[kind]} 문제입니다. 천천히 보셔도 됩니다.`,
+  HOW: '줄이 만나는 곳을 누르면 흐린 돌이 보이고, 한 번 더 누르면 놓입니다.',
+  RIGHT: '한 번에 풀었습니다',
+  AGAIN: '사흘 뒤부터 다시 나옵니다',
+  end: (right) => `${right ? `${problems(right)}를 한 번에 풀었습니다. ` : ''}푹 주무십시오.`,
   task({ kind, moves }, count) {
     if (kind === 'catch') return `네모로 표시한 흰 ${stones(count)}를 잡아 보십시오. ${times(moves)} 수면 잡을 수 있습니다.`;
     if (kind === 'save') return `네모로 표시한 검은 ${stones(count)}가 곧 잡힙니다. 한 수로 살려 보십시오.`;

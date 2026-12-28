@@ -9,8 +9,9 @@ function add(svg, tag, attributes) {
   svg.append(node);
 }
 
-/** Every value is a point or a list of 81. `dead` stones are drawn faintly. */
-export function drawBoard(svg, { stones, ghost = null, last = null, marks = [], owner = null, dead = [], onTap = null }) {
+/** Every value is a point, a list of points or a list of 81. `dead` stones are drawn faintly;
+ * the stones at `aim` carry a small square. */
+export function drawBoard(svg, { stones, ghost = null, last = null, marks = [], aim = [], owner = null, dead = [], onTap = null }) {
   svg.replaceChildren();
   add(svg, 'path', { d: GRID, stroke: '#4a3216', 'stroke-width': 1.2, fill: 'none' });
   add(svg, 'circle', { cx: 180, cy: 180, r: 4, fill: '#4a3216' });
@@ -20,6 +21,10 @@ export function drawBoard(svg, { stones, ghost = null, last = null, marks = [], 
     if (owner?.[point] && (!color || dead.includes(point))) add(svg, 'rect', { class: 'area', x: cx - 7, y: cy - 7, width: 14, height: 14, fill: INK[owner[point]] });
     if (point === last && color) add(svg, 'circle', { class: 'last', cx, cy, r: 6, fill: INK[color === 'B' ? 'W' : 'B'] });
   });
+  for (const point of aim) {
+    const [cx, cy] = place(point);
+    add(svg, 'rect', { class: 'aim', x: cx - 9, y: cy - 9, width: 18, height: 18, fill: 'none', stroke: INK[stones[point] === 'B' ? 'W' : 'B'], 'stroke-width': 2 });
+  }
   if (ghost !== null) {
     const [cx, cy] = place(ghost);
     add(svg, 'circle', { class: 'ghost', cx, cy, r: 18.5, fill: INK.B, opacity: 0.5 });

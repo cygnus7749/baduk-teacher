@@ -76,3 +76,28 @@ test('처음 열다가 끊기면 안내하고, 다시 누르면 열린다', asyn
     await t.page.getByRole('button', { name: '받기' }).waitFor({ timeout: 8000 });
   } finally { await t.close(); }
 });
+
+test('엔진을 받지 않아도, 한 번 연 뒤에는 인터넷 없이 다섯 문제를 푼다', async () => {
+  let down = false;
+  const t = await open('/', { isolated: false, onRequest(path, res) { if (down) res.destroy(); return down; } });
+  try {
+    const { page, context } = t;
+    await page.getByRole('button', { name: '시작한다' }).waitFor();
+    await page.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 10000 });
+    down = true;
+    await context.setOffline(true);
+    await page.reload();
+    await page.getByRole('button', { name: '시작한다' }).click();
+    for (let i = 0; i < 5; i++) {
+      while (!await page.getByRole('button', { name: '다음 문제' }).count()) {
+        if (await page.getByRole('button', { name: '정답 보기' }).count()) await page.getByRole('button', { name: '정답 보기' }).click();
+        const mark = await page.locator('#board .mark').boundingBox({ timeout: 3000 });
+        for (let n = 0; n < 2; n++) await page.mouse.click(mark.x + mark.width / 2, mark.y + mark.height / 2);
+        await page.waitForFunction(() => !document.querySelector('#board .mark') && /이어서 두십시오|잡았습니다|이제 /.test(document.getElementById('text').textContent), null, { timeout: 5000 });
+      }
+      await page.getByRole('button', { name: '다음 문제' }).click();
+    }
+    await page.getByText('오늘은 끝났습니다').waitFor({ timeout: 3000 });
+    assert.deepEqual(t.errors, []);
+  } finally { await t.close(); }
+});

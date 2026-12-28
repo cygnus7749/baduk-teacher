@@ -8,11 +8,11 @@ const fakeDownload = 'export const SMALL = {}, HUMAN = {}; export const isDownlo
 const js = (res, text) => { res.writeHead(200, { 'Content-Type': 'text/javascript', 'Cache-Control': 'no-store' }).end(text); return true; };
 
 /** Opens the app with a pretend engine. `init` runs in the page before the app. */
-export async function openApp({ init, viewport, saved, tick = 1000 } = {}) {
-  const t = await open('/#game', {
-    viewport,
+export async function openApp({ init, viewport, saved, tick = 1000, path: start = '/#game', puzzles, watch } = {}) {
+  const t = await open(start, {
+    viewport, isolated: start !== '/',
     init: `${saved ? `if (!localStorage.getItem('baduk-teacher/v1')) localStorage.setItem('baduk-teacher/v1', ${JSON.stringify(JSON.stringify(saved))});` : ''}${init ? `(${init})()` : ''}`,
-    onRequest: (path, res) => (path === '/src/engine.js' ? js(res, fakeEngine) : path === '/src/download.js' ? js(res, fakeDownload)
+    onRequest: (path, res) => (watch?.(path), puzzles && path === '/src/puzzles.js' ? js(res, puzzles) : path === '/src/engine.js' ? js(res, fakeEngine) : path === '/src/download.js' ? js(res, fakeDownload)
       : path === '/src/steady.js' ? js(res, steady.replace('tick = 1000', `tick = ${tick}`)) : false),
   });
   const board = t.page.locator('#board');
