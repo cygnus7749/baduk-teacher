@@ -1,13 +1,13 @@
 // Two jobs. GitHub Pages cannot send the two headers that shared memory needs,
 // so this worker adds them. It also keeps the app for use without internet.
 // `node scripts/stamp.mjs` renews VERSION whenever an app file changes.
-const VERSION = '0ced8eb1b5e6';
+const VERSION = 'b26ed39c965f';
 const APP = `app-${VERSION}`;
 const ENGINE = 'engine-v1'; // also holds the networks that src/download.js saves
 const APP_FILES = [
   './', 'style.css', 'manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-512.png', 'NOTICE.txt',
   'src/download.js', 'src/engine.js', 'src/engine-worker.js', 'src/game.js', 'src/isolate.js', 'src/level.js', 'src/opponent.js',
-  'src/review.js', 'src/rules.js', 'src/score.js', 'src/steady.js', 'src/store.js', 'src/teacher.js', 'src/words.js',
+  'src/progress.js', 'src/puzzle.js', 'src/puzzles.js', 'src/review.js', 'src/rules.js', 'src/score.js', 'src/solve.js', 'src/steady.js', 'src/store.js', 'src/teacher.js', 'src/words.js',
   'src/ui/app.js', 'src/ui/board.js',
 ];
 const ENGINE_FILES = ['engine/katago.mjs', 'engine/katago.wasm'];

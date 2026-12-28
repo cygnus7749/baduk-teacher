@@ -18,6 +18,19 @@ function* moves(board, color, first) {
   }
 }
 
+let known = new Map(); // answers already worked out, by position
+const KEEP = 50000;
+function remember(name, board, target, n, work) {
+  const key = `${name}${n} ${target} ${board.ko} ${board.stones.map((c) => c ?? '.').join('')}`;
+  let answer = known.get(key);
+  if (answer === undefined) {
+    answer = work();
+    if (known.size >= KEEP) known = new Map();
+    known.set(key, answer);
+  }
+  return answer;
+}
+
 /** Can the other side, moving first, capture the group in at most n moves? */
 function falls(board, target, n) {
   const { liberties } = group(board, target);
@@ -25,21 +38,41 @@ function falls(board, target, n) {
   const color = other(board.stones[target]);
   if (liberties.length === 1 && play(board, { color, point: liberties[0] }).ok) return true;
   if (n <= 1) return false;
-  for (const move of moves(board, color, near(liberties))) if (doomed(move.board, target, n - 1)) return true;
-  return false;
+  return remember('falls', board, target, n, () => {
+    if (falls(board, target, n - 1)) return true;
+    // With no move to spare, every move has to fill a breathing place.
+    const list = liberties.length === n ? tight(board, color, liberties) : moves(board, color, near(liberties));
+    for (const move of list) if (doomed(move.board, target, n - 1)) return true;
+    return false;
+  });
+}
+function* tight(board, color, points) {
+  for (const point of points) {
+    const result = play(board, { color, point });
+    if (result.ok) yield { point, board: result.board };
+  }
 }
 /** The same after that side has moved: does the group fall within n more moves, whatever it does? */
 function doomed(board, target, n) {
   if (!board.stones[target]) return true;
   const { liberties } = group(board, target);
-  if (liberties.length > n || !falls({ ...board, ko: null }, target, n)) return false;
-  for (const move of moves(board, board.stones[target], near(liberties))) if (!falls(move.board, target, n)) return false;
-  return true;
+  if (liberties.length > n) return false;
+  return remember('doomed', board, target, n, () => {
+    if (!falls({ ...board, ko: null }, target, n)) return false;
+    for (const move of moves(board, board.stones[target], near(liberties))) if (!falls(move.board, target, n)) return false;
+    return true;
+  });
 }
 
 /** The fewest moves in which the group is captured when the other side moves first. 0: not within the limit. */
 export function caughtIn(board, target, limit) {
   for (let n = 1; n <= limit; n++) if (falls(board, target, n)) return n;
+  return 0;
+}
+
+/** The same when the group's side moves first: whatever it does, it is captured within so many moves. */
+export function doomedIn(board, target, limit) {
+  for (let n = 1; n <= limit; n++) if (doomed(board, target, n)) return n;
   return 0;
 }
 
@@ -115,8 +148,11 @@ export function reply({ kind, target, answer }, board, left, verdict) {
     });
   }
   if (kind === 'save') {
-    const speed = ({ board: b }) => { for (let n = 0; n < SAVED_FOR; n++) if (doomed(b, target, n)) return -n; return null; };
-    return best(answers, speed);
+    for (let n = 0; n < SAVED_FOR; n++) {
+      const hit = answers.find(({ board: b }) => doomed(b, target, n)); // the quickest capture
+      if (hit) return hit.point;
+    }
+    return null;
   }
   const rescued = (b) => { for (const m of moves(b, 'B', [answer, ...near(liberties)])) if (isSafe(m.board, target)) return true; return false; };
   for (const m of moves(board, 'W', [answer, ...near(liberties)])) if (!m.board.stones[target] || !rescued(m.board)) return m.point;

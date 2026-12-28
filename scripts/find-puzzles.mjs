@@ -57,6 +57,15 @@ function strip(puzzle) {
 }
 const punishable = (puzzle) => tries(start(puzzle)).every((t) => t.point === puzzle.answer || reply(puzzle, t.board, puzzle.moves - 1, 'bad') !== null);
 
+/** A stone that may not be taken back at once would need another lesson. */
+const koFree = (puzzle) => tries(start(puzzle)).every((t) => {
+  if (t.board.ko !== null) return false;
+  const verdict = judge(puzzle, t.board, puzzle.moves - 1);
+  const answer = verdict === 'done' ? null : reply(puzzle, t.board, puzzle.moves - 1, verdict);
+  return answer === null || play(t.board, { color: 'W', point: answer }).board.ko === null;
+});
+const SLOW = ['2352e756']; // takes ten times as long to judge as any other
+
 const TURNS = Array.from({ length: 8 }, (_, turn) => (p) => {
   let [x, y] = [p % 9, Math.floor(p / 9)];
   if (turn & 1) x = 8 - x;
@@ -114,7 +123,9 @@ function write() {
   for (const p of all) {
     const id = createHash('sha256').update(`${p.stage} ${p.target} ${p.stones}`).digest('hex').slice(0, 8);
     const key = `${p.stage} ${shape({ stones: start({ stones: [...p.stones].map((c) => (c === '.' ? null : c)) }).stones, target: p.target })}`;
-    if (!kept.has(key)) kept.set(key, { ...p, id });
+    if (kept.has(key) || SLOW.includes(id)) continue;
+    const { kind, moves } = KINDS[p.stage - 1];
+    if (koFree({ ...p, kind, moves, stones: [...p.stones].map((c) => (c === '.' ? null : c)) })) kept.set(key, { ...p, id });
   }
   const list = [...kept.values()].sort((a, b) => a.stage - b.stage || count(a) - count(b) || (a.id < b.id ? -1 : 1));
   writeFileSync(new URL('../src/puzzles.js', import.meta.url), `// Made by scripts/find-puzzles.mjs and checked by scripts/check-puzzles.mjs. Do not edit.

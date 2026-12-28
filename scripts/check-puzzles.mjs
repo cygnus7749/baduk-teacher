@@ -140,10 +140,76 @@ function check({ id, kind, moves, target, answer, stones }) {
   return { id, faults, unpunished };
 }
 
+// --- the sentences, as a person would meet them ---
+const NUMBERS = ['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열'];
+const number = (word) => (NUMBERS.includes(word) ? NUMBERS.indexOf(word) : Number(word));
+const read = (message, pattern) => { const m = message.match(pattern); return m && number(m[1]); };
+const count = (cells, color) => POINTS.filter((q) => cells[q] === color).length;
+
+/** Is what the screen says true on this board? `earlier` is the board before the last move. */
+function honest(puzzle, state, earlier) {
+  const { message, phase, left } = state;
+  const board = { ...setUp(state.board.stones), ban: state.board.ko === null ? 0 : inner(state.board.ko) };
+  const prey = inner(puzzle.target);
+  const air = board.cells[prey] === EMPTY ? 0 : chain(board.cells, prey).air.length;
+  const gone = (color) => count(earlier, color) - count(board.cells, color);
+  const is = (...parts) => parts.every(Boolean);
+  if (puzzle.kind === 'catch') {
+    if (phase === 'solved') return is(air === 0, read(message, /흰 돌 (\S+?) ?개를 따냈습니다/) === gone(WHITE));
+    if (phase === 'solve') return is(read(message, /숨 쉴 자리는 (\S+?) ?곳입니다/) === air, hunt(board, prey, left));
+    if (left === 0) return is(air > 0, read(message, /^(\S+) 수 안에 잡지 못했습니다/) === puzzle.moves);
+    const said = read(message, /숨 쉴 자리가 (\S+?) ?곳입니다/);
+    return is(said === null || said === air, read(message, /이제 (\S+) 수로는 잡을 수 없습니다/) === left, !hunt(board, prey, left));
+  }
+  if (phase === 'solved') return puzzle.kind === 'save' ? is(/세 수 안에는 잡히지/.test(message), !hunt(board, prey, 3)) : is(/무엇을 해도 잡히지/.test(message), secure(board.cells, prey));
+  if (/잡았습니다/.test(message)) return is(air === 0, read(message, /검은 돌 (\S+?) ?개를/) === gone(BLACK));
+  if (puzzle.kind === 'save') return trapped(board, prey, /다음 수에/.test(message) ? 1 : read(message, /어떻게 두어도 (\S+) 수 안에/));
+  return is(air > 0, /안전한 모양이 되지 않습니다/.test(message), !POINTS.some((q) => { const m = move(board, BLACK, q); return m && secure(m.cells, prey); }));
+}
+async function readAloud(puzzle, createPuzzle) {
+  const wrong = [];
+  let said = 0;
+  let line = []; // the right moves so far
+  const begin = async (moves) => {
+    const game = createPuzzle({ puzzle, wait: async () => {}, onChange() {}, onMiss() {} });
+    for (const p of moves) await step(game, p);
+    return game;
+  };
+  const step = async (game, p) => { game.tap(p); game.tap(p); for (let i = 0; i < 4; i++) await null; };
+  for (let depth = 0; depth < puzzle.moves; depth++) {
+    let onward = null;
+    for (let p = 0; p < 81; p++) {
+      const game = await begin(line);
+      const before = { ...setUp(game.state.board.stones), ban: game.state.board.ko === null ? 0 : inner(game.state.board.ko) };
+      const mine = move(before, BLACK, inner(p));
+      if (!mine) continue;
+      await step(game, p);
+      said++;
+      const { state } = game;
+      const earlier = state.phase === 'wrong' ? mine.cells : before.cells;
+      if (state.phase === 'replying' || !honest(puzzle, state, earlier)) wrong.push(`${puzzle.id} ${[...line, p]} ${state.phase} ${state.message}`);
+      if (state.phase === 'solve') onward ??= p;
+    }
+    if (onward === null) break;
+    line = [...line, onward];
+  }
+  return { said, wrong };
+}
+
 const mine = PUZZLES.filter((_, i) => i % parts === part);
-const results = mine.map(check);
-const wrong = results.filter((r) => r.faults.length);
-const unpunished = results.reduce((sum, r) => sum + r.unpunished, 0);
-for (const r of wrong) console.log(r.id, r.faults.join(', '));
-console.log(`문제 ${mine.length}개, 정답이 다른 것 ${wrong.length}개, 벌할 수 없는 틀린 수 ${unpunished}개`);
-if (wrong.length || unpunished) process.exitCode = 1;
+if (args.includes('--words')) {
+  const { createPuzzle } = await import('../src/puzzle.js');
+  const heard = [];
+  for (const puzzle of mine) heard.push(await readAloud(puzzle, createPuzzle));
+  const wrong = heard.flatMap((h) => h.wrong);
+  wrong.slice(0, 10).forEach((w) => console.log(w));
+  console.log(`문장 ${heard.reduce((n, h) => n + h.said, 0)}개, 사실과 다른 문장 ${wrong.length}개`);
+  if (wrong.length) process.exitCode = 1;
+} else {
+  const results = mine.map(check);
+  const wrong = results.filter((r) => r.faults.length);
+  const unpunished = results.reduce((sum, r) => sum + r.unpunished, 0);
+  for (const r of wrong) console.log(r.id, r.faults.join(', '));
+  console.log(`문제 ${mine.length}개, 정답이 다른 것 ${wrong.length}개, 벌할 수 없는 틀린 수 ${unpunished}개`);
+  if (wrong.length || unpunished) process.exitCode = 1;
+}

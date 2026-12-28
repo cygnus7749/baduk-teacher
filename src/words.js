@@ -61,3 +61,31 @@ export const filledOwn = (times) => (times < 2 ? '' : `이미 끝난 내 집 안
 export const RETRY = { better: '원래 둔 수보다 나은 자리입니다.', same: '원래 둔 수와 비슷합니다.', worse: '원래 둔 수보다 아쉬운 자리입니다.' };
 export const HOME_SCREEN = "브라우저 메뉴의 '홈 화면에 추가'를 쓰면 앱처럼 열 수 있습니다. 휴대폰에 따라 처음 한 번은 다시 받고, 두던 판은 따라가지 않습니다.";
 export const CANNOT_COUNT = { doubtful: '누구의 집인지 확실하지 않은 곳이 있습니다. 더 두어 보면 알 수 있습니다.', differs: '엔진의 계산과 제가 센 결과가 다릅니다.' };
+
+// --- problems: only what is counted on the board or proved by src/solve.js ---
+const times = (n) => COUNTS[n] ?? n;
+const places = (n) => (COUNTS[n] ? `${COUNTS[n]} 곳` : `${n}곳`);
+export const puzzleWords = {
+  task({ kind, moves }, count) {
+    if (kind === 'catch') return `네모로 표시한 흰 ${stones(count)}를 잡아 보십시오. ${times(moves)} 수면 잡을 수 있습니다.`;
+    if (kind === 'save') return `네모로 표시한 검은 ${stones(count)}가 곧 잡힙니다. 한 수로 살려 보십시오.`;
+    return '네모로 표시한 검은 돌이 무엇을 해도 잡히지 않게, 한 수로 만들어 보십시오.';
+  },
+  good: (air) => `맞습니다. 흰 돌이 숨 쉴 자리는 ${places(air)}입니다. 이어서 두십시오.`,
+  done({ kind }, taken) {
+    if (kind === 'catch') return `잡았습니다. 흰 ${stones(taken)}를 따냈습니다.`;
+    return kind === 'save' ? '맞습니다. 이제 세 수 안에는 잡히지 않습니다.' : '맞습니다. 이제 무엇을 해도 잡히지 않습니다.';
+  },
+  /** `air`, `taken` and `within` are for the board after White's reply; `left` is how many moves Black still had. */
+  wrong({ puzzle: { kind, moves }, replied, air, taken, left, within }) {
+    if (kind === 'catch') {
+      if (!left) return `${times(moves)} 수 안에 잡지 못했습니다.`;
+      return `${replied ? `흰 돌이 이렇게 받으면 숨 쉴 자리가 ${places(air)}입니다. ` : ''}이제 ${times(left)} 수로는 잡을 수 없습니다.`;
+    }
+    if (taken) return `흰 돌이 검은 ${stones(taken)}를 잡았습니다.`;
+    if (kind === 'save') return `흰 돌이 이렇게 두면, 어떻게 두어도 ${within === 1 ? '다음 수에' : `${times(within)} 수 안에`} 잡힙니다.`;
+    return '흰 돌이 먼저 두었습니다. 이제 한 수를 더 두어도 안전한 모양이 되지 않습니다.';
+  },
+  hint: '점선으로 표시한 세 곳 가운데 하나가 정답입니다.',
+  answer: '점선으로 표시한 자리가 정답입니다. 직접 두어 보십시오.',
+};
