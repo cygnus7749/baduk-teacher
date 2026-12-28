@@ -9,7 +9,7 @@ const js = (res, text) => { res.writeHead(200, { 'Content-Type': 'text/javascrip
 
 /** Opens the app with a pretend engine. `init` runs in the page before the app. */
 export async function openApp({ init, viewport, saved, tick = 1000 } = {}) {
-  const t = await open('/', {
+  const t = await open('/#game', {
     viewport,
     init: `${saved ? `if (!localStorage.getItem('baduk-teacher/v1')) localStorage.setItem('baduk-teacher/v1', ${JSON.stringify(JSON.stringify(saved))});` : ''}${init ? `(${init})()` : ''}`,
     onRequest: (path, res) => (path === '/src/engine.js' ? js(res, fakeEngine) : path === '/src/download.js' ? js(res, fakeDownload)

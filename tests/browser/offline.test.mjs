@@ -14,7 +14,7 @@ test('받은 뒤에는 인터넷을 끊어도 열리고 둘 수 있으며, 새 �
   const asked = [];
   let updated = false;
   let down = false; // the browser's own offline switch may not reach the service worker
-  const t = await open('/', { onRequest(path, res) {
+  const t = await open('/#game', { onRequest(path, res) {
     asked.push(path);
     if (down) { res.destroy(); return true; }
     if (!updated) return false;
@@ -52,7 +52,7 @@ test('받은 뒤에는 인터넷을 끊어도 열리고 둘 수 있으며, 새 �
 });
 
 test('만든 재료 화면에 허가문이 있다', async () => {
-  const t = await open('/');
+  const t = await open('/#game');
   try {
     await t.page.getByRole('button', { name: '설정' }).click();
     await t.page.getByRole('button', { name: '만든 재료' }).click();
@@ -63,7 +63,7 @@ test('만든 재료 화면에 허가문이 있다', async () => {
 
 test('처음 열다가 끊기면 안내하고, 다시 누르면 열린다', async () => {
   let broken = true;
-  const t = await open('/', { isolated: false, onRequest(path, res) {
+  const t = await open('/#game', { isolated: false, onRequest(path, res) {
     if (!broken || path !== '/engine/katago.wasm') return false;
     res.destroy();
     return true;

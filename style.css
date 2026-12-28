@@ -18,6 +18,11 @@ p { margin: 0; }
 #board { width: min(100cqw, 100cqh); height: min(100cqw, 100cqh); border-radius: 6px; background: var(--board); touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 main { flex: 1 0 auto; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; }
 #said { display: flex; flex-direction: column; gap: 8px; }
+#dots { display: flex; gap: 8px; margin-top: 6px; }
+#dots:empty { display: none; }
+#dots i { width: 13px; height: 13px; border: 2px solid var(--edge); border-radius: 50%; }
+#dots .now { border-color: var(--text); }
+#dots .done { border-color: var(--main); background: var(--main); }
 #text { font-size: 18px; }
 #note { color: var(--soft); font-size: 15px; }
 #text:empty, #note:empty, #rows:empty { display: none; }
