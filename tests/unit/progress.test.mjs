@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { dayOf, finish, fresh, loadProgress, miss, more, openDay, saveProgress } from '../../src/progress.js';
+import { chooseLevel, dayOf, finish, fresh, loadProgress, miss, more, openDay, refill, saveProgress } from '../../src/progress.js';
 
-const PUZZLES = [1, 2, 3, 4].flatMap((stage) => Array.from({ length: 30 }, (_, i) => ({ id: `${stage}-${i}`, stage })));
+// Thirty of each stage, the easiest first. The number in the id is the turn in which it is given out:
+// from the middle to the hardest, and then from the middle back to the easiest.
+const PUZZLES = [1, 2, 3, 4].flatMap((stage) => Array.from({ length: 30 }, (_, i) => ({ id: `${stage}-${i >= 15 ? i - 15 : 29 - i}`, stage })));
 const noon = (day) => new Date(2027, 0, day, 12); // January 2027
 const stageOf = (id) => Number(id[0]);
 const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)) }; };
@@ -52,20 +54,88 @@ test('다시 만나는 문제는 날짜가 된 것만, 오래된 것부터 두 �
   assert.deepEqual(openDay(p, noon(6), PUZZLES).list, ['1-1', '1-2', '1-4', '1-5', '1-6']);
 });
 
+/** New problems on one day: '1' is solved at once, '0' is missed. */
+function run(stage, pattern) {
+  let p = openDay({ ...fresh(), stage }, noon(1), PUZZLES);
+  for (const c of pattern) {
+    if (p.at === p.list.length) p = more(p, noon(1), PUZZLES);
+    p = finish(c === '1' ? p : miss(p), noon(1));
+  }
+  return [p.stage, p.recent.length];
+}
+
 test('새 문제 열 개 가운데 여덟 개를 맞히면 올라가고, 네 개 이하면 내려간다', () => {
-  const after = (stage, wrong) => { // ten new problems on one day, `wrong` of them missed
-    let p = openDay({ ...fresh(), stage }, noon(1), PUZZLES);
-    let n = 0;
-    p = solve(p, noon(1), () => n++ >= wrong);
-    p = solve(more(p, noon(1), PUZZLES), noon(1), () => n++ >= wrong);
-    return p;
-  };
-  assert.deepEqual([after(1, 2).stage, after(1, 2).recent], [2, []]);
-  assert.deepEqual([after(2, 3).stage, after(2, 3).recent.length], [2, 10]);
-  assert.equal(after(2, 5).stage, 2);
-  assert.deepEqual([after(2, 6).stage, after(2, 6).recent], [1, []]);
-  assert.equal(after(1, 10).stage, 1);
-  assert.equal(after(4, 0).stage, 4);
+  assert.deepEqual(run(1, '1110111011'), [2, 0]);
+  assert.deepEqual(run(2, '1101110110'), [2, 10]);
+  assert.deepEqual(run(2, '1010101010'), [2, 10]);
+  assert.deepEqual(run(2, '1010101000'), [1, 0]);
+  assert.deepEqual(run(1, '0000000000'), [1, 10]);
+});
+
+test('새 문제 다섯 개를 이어서 한 번에 풀면 바로 올라간다', () => {
+  assert.deepEqual(run(1, '1111'), [1, 4]);
+  assert.deepEqual(run(1, '11111'), [2, 0]);
+  assert.deepEqual(run(1, '011111'), [2, 0]);
+  assert.deepEqual(run(1, '111111111111111'), [4, 0]);
+  assert.equal(run(4, '11111')[0], 4);
+});
+
+test('가장 쉬운 문제는 건너뛰고 가운데쯤부터 나온다', () => {
+  const place = (id) => PUZZLES.findIndex((p) => p.id === id);
+  assert.deepEqual(openDay(fresh(), noon(1), PUZZLES).list.map(place), [15, 16, 17, 18, 19]);
+  const seen = PUZZLES.slice(15, 30).map((p) => p.id);
+  assert.deepEqual(openDay({ ...fresh(), seen }, noon(1), PUZZLES).list.map(place), [14, 13, 12, 11, 10]);
+});
+
+test('난이도를 고르면 풀지 않은 오늘 문제부터 바뀌고, 푼 것은 그대로다', () => {
+  const p = finish(openDay(fresh(), noon(1), PUZZLES), noon(1));
+  const easy = chooseLevel(p, 'easy', PUZZLES);
+  assert.deepEqual(easy.list.map(stageOf), [1, 1, 1, 1, 1]);
+  const normal = chooseLevel(p, 'normal', PUZZLES);
+  assert.deepEqual([normal.list, normal.at, normal.results], [['1-0', '2-0', '2-1', '2-2', '2-3'], 1, [true]]);
+  const hard = chooseLevel(p, 'hard', PUZZLES);
+  assert.deepEqual(hard.list.map(stageOf), [1, 2, 3, 4, 2]);
+  const place = PUZZLES.filter((x) => x.stage === 2).findIndex((x) => x.id === hard.list[1]);
+  assert.ok(place >= 22, '돌이 많은 문제'); // the last quarter
+  assert.deepEqual(openDay(hard, noon(2), PUZZLES).list.map(stageOf), [2, 3, 4, 2, 3]);
+  assert.equal(new Set(more(hard, noon(1), PUZZLES).list).size, 5);
+});
+
+test('이미 틀린 문제와 다시 만난 문제는 난이도를 바꾸어도 남는다', () => {
+  const start = openDay({ ...fresh(), seen: ['1-20', '1-21'], reviews: { '1-20': { step: 0, due: '2027-01-01' }, '1-21': { step: 0, due: '2027-01-01' } } }, noon(1), PUZZLES);
+  const p = miss(finish(finish(start, noon(1)), noon(1)));
+  assert.deepEqual(chooseLevel(p, 'normal', PUZZLES).list, ['1-20', '1-21', '1-0', '2-0', '2-1']);
+  assert.equal(chooseLevel(p, 'normal', PUZZLES).missed, true);
+  assert.deepEqual(chooseLevel(start, 'normal', PUZZLES).list, ['1-20', '1-21', '2-0', '2-1', '2-2']);
+});
+
+test('오늘을 끝낸 뒤에 난이도를 바꾸면 끝난 채로 두고 다음부터 바뀐다', () => {
+  const p = chooseLevel(solve(openDay(fresh(), noon(1), PUZZLES), noon(1)), 'hard', PUZZLES);
+  assert.deepEqual([p.at, p.list.map(stageOf)], [5, [1, 1, 1, 1, 1]]);
+  assert.deepEqual(more(p, noon(1), PUZZLES).list.map(stageOf), [2, 3, 4, 2, 3]);
+});
+
+test('고른 난이도는 맞고 틀림에 따라 바뀌지 않고, 자동으로 돌리면 그 자리에서 이어진다', () => {
+  const p = solve(openDay(chooseLevel(openDay(fresh(), noon(1), PUZZLES), 'normal', PUZZLES), noon(2), PUZZLES), noon(2));
+  assert.deepEqual([p.level, p.stage, p.recent, openDay(p, noon(3), PUZZLES).list.map(stageOf)], ['normal', 2, [], [2, 2, 2, 2, 2]]);
+  const auto = chooseLevel(p, 'auto', PUZZLES);
+  assert.deepEqual(openDay(auto, noon(3), PUZZLES).list.map(stageOf), [1, 2, 2, 2, 2]);
+});
+
+test('계단이 오르면 남은 오늘 문제도 새 계단에서 고른다', () => {
+  let p = openDay({ ...fresh(), recent: [true, true, true, true] }, noon(1), PUZZLES);
+  p = finish(p, noon(1));
+  assert.equal(p.stage, 2);
+  assert.deepEqual(refill(p, PUZZLES).list, ['1-0', '1-1', '2-0', '2-1', '2-2']);
+});
+
+test('예전 기록에는 난이도가 없어도 자동으로 이어진다', () => {
+  globalThis.localStorage = memory();
+  const { level, ...old } = { ...fresh(), stage: 2, seen: ['1-0'] };
+  localStorage.setItem('baduk-puzzles/v1', JSON.stringify(old));
+  assert.deepEqual([loadProgress().level, loadProgress().stage, loadProgress().seen], ['auto', 2, ['1-0']]);
+  localStorage.setItem('baduk-puzzles/v1', JSON.stringify({ ...old, level: 'x' }));
+  assert.deepEqual(loadProgress(), fresh());
 });
 
 test('다시 만난 문제의 결과는 계단에 넣지 않는다', () => {
@@ -136,7 +206,7 @@ test('모든 문제를 다 풀면 오래전에 본 것부터 다시 나온다', 
 });
 
 test('다섯 문제 더: 끝낸 것 뒤에 이어지고 겹치지 않는다', () => {
-  const p = more(solve(openDay(fresh(), noon(1), PUZZLES), noon(1)), noon(1), PUZZLES);
+  const p = more(solve(openDay(fresh(), noon(1), PUZZLES), noon(1), (id) => id !== '1-2'), noon(1), PUZZLES);
   assert.deepEqual([p.list.length, p.at, p.results.length], [5, 0, 0]);
   assert.deepEqual(p.list, ['1-5', '1-6', '1-7', '1-8', '1-9']);
   assert.equal(openDay(p, noon(1), PUZZLES), p);

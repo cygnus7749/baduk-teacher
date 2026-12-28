@@ -5,7 +5,9 @@ import { SAMPLES } from '../unit/puzzle-samples.mjs';
 
 const KEY = 'baduk-puzzles/v1';
 // Twelve problems of the first step: capture in 2, capture in 3, save, live, and round again.
-const PUZZLES = Array.from({ length: 12 }, (_, i) => ({ ...SAMPLES[i % 4], id: `t${i}`, stage: 1 }));
+// They are given out from the middle of the list on, and then back to its start.
+const PUZZLES = [11, 10, 9, 8, 7, 6, 0, 1, 2, 3, 4, 5].map((i) => ({ ...SAMPLES[i % 4], id: `t${i}`, stage: 1 }))
+  .concat([1, 2, 3].flatMap((i) => Array.from({ length: 6 }, (_, k) => ({ ...SAMPLES[i], id: `u${i}${k}` }))));
 const puzzleFile = `export const PUZZLES = ${JSON.stringify(PUZZLES)};`;
 
 async function withApp(options, work) {
@@ -208,4 +210,24 @@ test('문제를 풀다가 설정에서 대국으로 갈 수 있다', () => withA
   await app.press('한 판 둔다');
   await title(app, '둘 차례입니다');
   assert.equal(await app.page.locator('dialog[open]').count(), 0);
+}));
+
+test('난이도를 고르면 남은 오늘 문제가 바뀌고, 다시 열어도 남는다', () => withApp({}, async (app) => {
+  await app.press('시작한다');
+  await solve(app, 0);
+  await app.sees('두 번째');
+  await app.press('설정');
+  await app.press('난이도: 자동');
+  await app.press('보통: 세 수 만에 돌 잡기');
+  await title(app, '오늘의 다섯 문제');
+  assert.equal(await app.page.locator('dialog[open]').count(), 0);
+  await app.press('이어서 푼다');
+  await app.sees('세 수면 잡을 수 있습니다');
+  await app.page.reload();
+  await app.press('설정');
+  await app.press('난이도: 보통');
+  await app.press('돌아가기');
+  await app.press('닫기');
+  const p = await stored(app);
+  assert.deepEqual([p.level, p.at, p.list.map((id) => id.slice(0, 2))], ['normal', 1, ['t0', 'u1', 'u1', 'u1', 'u1']]);
 }));

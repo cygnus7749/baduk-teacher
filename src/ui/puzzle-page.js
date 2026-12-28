@@ -1,9 +1,9 @@
-import { dayOf, finish, loadProgress, miss, more, openDay, saveProgress } from '../progress.js';
+import { LEVELS, chooseLevel, dayOf, finish, loadProgress, miss, more, openDay, refill, saveProgress } from '../progress.js';
 import { createPuzzle } from '../puzzle.js';
 import { PUZZLES } from '../puzzles.js';
 import { start } from '../solve.js';
 import { puzzleWords as words } from '../words.js';
-import { click, draw } from './screen.js';
+import { click, closeMenu, draw, openMenu } from './screen.js';
 
 let progress = null;
 let puzzle = null; // the problem on the screen
@@ -60,7 +60,11 @@ function next() {
   puzzle = createPuzzle({
     puzzle: current(), onMiss: () => keep(miss(progress)),
     onChange(state) {
-      if (state.phase === 'solved') keep(finish(progress, new Date()));
+      if (state.phase === 'solved') {
+        const { stage } = progress;
+        const after = finish(progress, new Date());
+        keep(after.stage === stage ? after : refill(after, PUZZLES));
+      }
       show(state);
     },
   });
@@ -91,7 +95,22 @@ document.addEventListener('visibilitychange', () => {
   if (visible && !document.hidden && dayOf(new Date()) !== progress.day) home();
 });
 
+function levelMenu(settings) {
+  const choose = (level) => () => {
+    if (level !== progress.level) {
+      keep(chooseLevel(progress, level, PUZZLES));
+      home();
+    }
+    closeMenu();
+  };
+  openMenu([
+    words.CHOOSE_LEVEL,
+    ...LEVELS.map((level) => [`${words.LEVELS[level]}: ${words.LEVEL_ABOUT[level]}`, choose(level), level === progress.level ? 'main' : '']),
+    ['돌아가기', settings],
+  ]);
+}
 export const puzzleMenu = (settings) => [
+  [`난이도: ${words.LEVELS[progress.level]}`, () => levelMenu(settings)],
   [progress.sound ? '소리 끄기' : '소리 켜기', () => { keep({ ...progress, sound: !progress.sound }); if (progress.sound) click(); settings(); }],
   toGame,
 ];
