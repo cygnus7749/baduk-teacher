@@ -192,7 +192,8 @@ export function createGame({ engine, saved, rng = Math.random, onChange }) {
         before = { length: moves.length, look: engine.analyze(moves, { visits: VISITS, human: true, ownership: true }) };
         const root = await ask(before.look);
         completeLog(root.lead);
-        const marks = await ask(pickSpots(engine, moves, root));
+        const passed = root.best === PASS || moves.length < ENDING ? null : await ask(lookPassed(moves, 'B'));
+        const marks = passed && isFinished({ root, passed }) ? [] : await ask(pickSpots(engine, moves, root));
         hintedAt = moves.length;
         change({ phase: 'you', marks, message: marks.length > 1 ? words.SPOTS : marks.length ? words.ONE_SPOT : words.HARDLY_ANY_LEFT });
       });

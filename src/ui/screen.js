@@ -24,7 +24,17 @@ export function draw({ title, sub = '', dots = null, board = null, text = '', ro
   $('frame').hidden = !board;
   if (board) drawBoard($('board'), board);
 }
-export function button([label, onclick, kind = '']) {
+const SETTLE = 400; // ms
+let pressed = -SETTLE;
+/** Stones are placed with two quick taps, and people tap buttons that way too.
+ * The second tap must not press whatever button has just appeared there. */
+export function button([label, action, kind = '']) {
+  const onclick = () => {
+    const now = performance.now();
+    if (now - pressed < SETTLE) return;
+    pressed = now;
+    action();
+  };
   return Object.assign(document.createElement('button'), { type: 'button', textContent: label, className: kind, onclick });
 }
 

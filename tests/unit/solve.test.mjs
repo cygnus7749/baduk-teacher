@@ -83,3 +83,15 @@ test('안전한 모양: 두 집은 참, 한 집과 옥집은 거짓', () => {
   assert.equal(isSafe(falseEye, fromGtp('A2')), false);
   assert.ok(group(falseEye, fromGtp('A2')).liberties.length === 2);
 });
+
+test('힌트의 세 곳 가운데 맞는 수는 하나뿐이다 (둘째 수에서 답이 여럿이어도)', async () => {
+  const { PUZZLES } = await import('../../src/puzzles.js');
+  const p = PUZZLES.find((x) => x.id === '03356c09');
+  let board = put(start(p), 'B', p.answer);
+  board = put(board, 'W', reply(p, board, p.moves - 1, 'good'));
+  const left = p.moves - 1;
+  const works = (q) => { const m = play(board, { color: 'B', point: q }); return m.ok && judge(p, m.board, left - 1) !== 'bad'; };
+  assert.ok(Array.from({ length: 81 }, (_, i) => i).filter(works).length > 1);
+  const found = spots(p, board, left);
+  assert.deepEqual([found.length, found.filter(works).length], [3, 1]);
+});

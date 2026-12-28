@@ -97,14 +97,14 @@ test('틀린 뒤 저장하고 다시 읽어도 missed가 남는다', () => {
   assert.deepEqual(finish(p, noon(1)).results, [false]);
 });
 
-test('모음에서 사라진 문제는 건너뛴다', () => {
+test('모음에서 사라진 문제는 건너뛰고 새 문제로 채운다', () => {
   const p = { ...openDay(fresh(), noon(1), PUZZLES), reviews: { gone: { step: 0, due: '2027-01-01' } } };
   p.list = ['1-0', 'gone', '1-2', '1-3', '1-4'];
   p.at = 1;
   p.results = [true];
   p.missed = true;
   const same = openDay(p, noon(1), PUZZLES);
-  assert.deepEqual([same.list, same.at, same.results, same.missed], [['1-0', '1-2', '1-3', '1-4'], 1, [true], false]);
+  assert.deepEqual([same.list, same.at, same.results, same.missed], [['1-0', '1-2', '1-3', '1-4', '1-1'], 1, [true], false]);
   assert.ok(!openDay(p, noon(5), PUZZLES).list.includes('gone'));
 });
 
@@ -140,4 +140,12 @@ test('다섯 문제 더: 끝낸 것 뒤에 이어지고 겹치지 않는다', ()
   assert.deepEqual([p.list.length, p.at, p.results.length], [5, 0, 0]);
   assert.deepEqual(p.list, ['1-5', '1-6', '1-7', '1-8', '1-9']);
   assert.equal(openDay(p, noon(1), PUZZLES), p);
+});
+
+test('오늘의 문제가 모두 사라지면 새 다섯 문제이고, 이미 끝낸 날은 끝난 채로 둔다', () => {
+  const p = openDay(fresh(), noon(1), PUZZLES);
+  const all = openDay({ ...p, list: ['a', 'b', 'c', 'd', 'e'], at: 5, results: Array(5).fill(true) }, noon(1), PUZZLES);
+  assert.deepEqual([all.list.length, all.at, all.results], [5, 0, []]);
+  const done = openDay({ ...p, list: ['1-0', 'b', '1-2', '1-3', '1-4'], at: 5, results: [true, false, true, true, true] }, noon(1), PUZZLES);
+  assert.deepEqual([done.list, done.at, done.results], [['1-0', '1-2', '1-3', '1-4'], 4, [true, true, true, true]]);
 });

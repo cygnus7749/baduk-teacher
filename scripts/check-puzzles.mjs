@@ -178,6 +178,9 @@ async function readAloud(puzzle, createPuzzle) {
   const step = async (game, p) => { game.tap(p); game.tap(p); for (let i = 0; i < 4; i++) await null; };
   for (let depth = 0; depth < puzzle.moves; depth++) {
     let onward = null;
+    const right = []; // every first move from here that the app calls right; each is checked below
+    const asked = await begin(line);
+    asked.hint();
     for (let p = 0; p < 81; p++) {
       const game = await begin(line);
       const before = { ...setUp(game.state.board.stones), ban: game.state.board.ko === null ? 0 : inner(game.state.board.ko) };
@@ -189,7 +192,11 @@ async function readAloud(puzzle, createPuzzle) {
       const earlier = state.phase === 'wrong' ? mine.cells : before.cells;
       if (state.phase === 'replying' || !honest(puzzle, state, earlier)) wrong.push(`${puzzle.id} ${[...line, p]} ${state.phase} ${state.message}`);
       if (state.phase === 'solve') onward ??= p;
+      if (state.phase === 'solve' || state.phase === 'solved') right.push(p);
     }
+    said++;
+    const { marks, message } = asked.state;
+    if (!/세 곳 가운데 하나가 정답/.test(message) || new Set(marks).size !== 3 || marks.filter((p) => right.includes(p)).length !== 1) wrong.push(`${puzzle.id} ${line} hint ${marks} right ${right}`);
     if (onward === null) break;
     line = [...line, onward];
   }

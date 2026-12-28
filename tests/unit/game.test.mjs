@@ -352,3 +352,13 @@ test('힌트를 보느라 상대 수의 결과를 놓치지 않는다', async ()
   await myTurn(g);
   assert.equal(g.state.log.at(-1).leadAfter, 2);
 });
+
+test('판이 거의 끝났으면 힌트도 더 둘 곳이 거의 없다고 말한다', async () => {
+  const moves = Array.from({ length: 30 }, (_, i) => ({ color: 'BW'[i % 2], point: i % 2 ? PASS : i })); // White only passes
+  const saved = { moves, log: [], level: { target: 2, margins: [] } };
+  const g = start(() => ({ lead: 3, best: p('E5'), ...threeSpots() }), { saved });
+  await until(() => /거의 없습니다/.test(g.state.message));
+  g.hint();
+  await myTurn(g);
+  assert.deepEqual([g.state.marks, g.state.message], [[], '이제 더 둘 곳이 거의 없습니다. 한 수 쉬면 집을 셉니다.']);
+});

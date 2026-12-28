@@ -90,11 +90,13 @@ test('엔진을 받지 않아도, 한 번 연 뒤에는 인터넷 없이 다섯 
     await page.getByRole('button', { name: '시작한다' }).click();
     for (let i = 0; i < 5; i++) {
       while (!await page.getByRole('button', { name: '다음 문제' }).count()) {
+        await page.waitForTimeout(420); // the app ignores a second press within 400 ms
         if (await page.getByRole('button', { name: '정답 보기' }).count()) await page.getByRole('button', { name: '정답 보기' }).click();
         const mark = await page.locator('#board .mark').boundingBox({ timeout: 3000 });
         for (let n = 0; n < 2; n++) await page.mouse.click(mark.x + mark.width / 2, mark.y + mark.height / 2);
         await page.waitForFunction(() => !document.querySelector('#board .mark') && /이어서 두십시오|잡았습니다|이제 /.test(document.getElementById('text').textContent), null, { timeout: 5000 });
       }
+      await page.waitForTimeout(420);
       await page.getByRole('button', { name: '다음 문제' }).click();
     }
     await page.getByText('오늘은 끝났습니다').waitFor({ timeout: 3000 });

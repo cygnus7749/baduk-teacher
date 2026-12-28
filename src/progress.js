@@ -22,14 +22,15 @@ function later(day, days) {
   return written(new Date(y, m - 1, d + days, 12));
 }
 
-function pick(progress, day, puzzles) {
+/** `kept` problems come first; a list that already has some gets no more reviews. */
+function pick(progress, day, puzzles, kept = []) {
   const { reviews, seen, stage } = progress;
   const known = new Set(puzzles.map((p) => p.id));
   const due = Object.keys(reviews).filter((id) => known.has(id) && reviews[id].due <= day)
     .sort((a, b) => (reviews[a].due < reviews[b].due ? -1 : reviews[a].due > reviews[b].due ? 1 : 0)).slice(0, MOST_REVIEWS);
   const old = new Set(seen);
   const unseen = puzzles.filter((p) => !old.has(p.id) && !reviews[p.id]);
-  const chosen = [...due];
+  const chosen = kept.length ? [...kept] : [...due];
   const add = (ids, limit = Infinity) => { for (const id of ids.slice(0, limit)) if (chosen.length < A_DAY && !chosen.includes(id)) chosen.push(id); };
   const at = (s) => unseen.filter((p) => p.stage === s).map((p) => p.id);
   if (at(stage).length) add(at(stage - 1), 1); // one easier problem to warm up
@@ -48,8 +49,10 @@ export function openDay(progress, date, puzzles) {
   if (progress.list.every((id) => known.has(id))) return progress;
   const stays = (id) => known.has(id);
   const { list, at, results } = progress;
+  const left = list.filter(stays);
+  if (!left.length) return deal(progress, day, puzzles);
   return {
-    ...progress, list: list.filter(stays), at: list.slice(0, at).filter(stays).length,
+    ...progress, list: at === list.length ? left : pick(progress, day, puzzles, left), at: list.slice(0, at).filter(stays).length,
     results: results.filter((_, i) => stays(list[i])), missed: progress.missed && stays(list[at]),
   };
 }

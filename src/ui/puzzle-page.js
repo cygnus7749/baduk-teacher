@@ -93,4 +93,5 @@ document.addEventListener('visibilitychange', () => {
 
 export const puzzleMenu = (settings) => [
   [progress.sound ? '소리 끄기' : '소리 켜기', () => { keep({ ...progress, sound: !progress.sound }); if (progress.sound) click(); settings(); }],
+  toGame,
 ];

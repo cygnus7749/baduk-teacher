@@ -16,7 +16,7 @@ const title = (app, text) => app.page.waitForFunction((t) => document.getElement
 const has = (app, name) => app.page.getByRole('button', { name, exact: true }).count();
 const stored = (app) => app.page.evaluate((key) => JSON.parse(localStorage.getItem(key)), KEY);
 
-async function solve(app, i) {
+async function solve(app, i, press = app.press) {
   if (i % 4 === 0) { await app.put('F7'); await app.sees('이어서 두십시오'); await app.put('E8'); }
   if (i % 4 === 1) for (let left = 3; left > 0; left--) { // follow the marked answer
     await app.press('정답 보기');
@@ -26,7 +26,7 @@ async function solve(app, i) {
   }
   if (i % 4 === 2) await app.put('F6');
   if (i % 4 === 3) await app.put('B1');
-  await app.press('다음 문제');
+  await press('다음 문제');
 }
 
 test('처음 열면 오늘의 다섯 문제가 나오고 엔진 신경망을 받지 않는다', async () => {
@@ -185,3 +185,26 @@ for (const [width, height] of [[320, 568], [360, 640], [390, 844]]) {
     await fits();
   }));
 }
+
+test('다음 문제를 빠르게 두 번 눌러도 새 화면의 버튼은 눌리지 않는다', () => withApp({}, async (app) => {
+  const twice = async (name) => {
+    const box = await app.page.getByRole('button', { name, exact: true }).boundingBox();
+    for (let i = 0; i < 2; i++) { await app.page.mouse.click(box.x + box.width / 2, box.y + box.height / 2); await app.page.waitForTimeout(120); }
+  };
+  await app.press('시작한다');
+  for (let i = 0; i < 5; i++) {
+    await solve(app, i, twice);
+    assert.equal(await app.page.locator('#board .mark').count(), 0);
+    await app.page.waitForTimeout(420);
+  }
+  await title(app, '오늘은 끝났습니다');
+  assert.equal(await app.page.evaluate(() => location.hash), '');
+}));
+
+test('문제를 풀다가 설정에서 대국으로 갈 수 있다', () => withApp({}, async (app) => {
+  await app.press('시작한다');
+  await app.press('설정');
+  await app.press('한 판 둔다');
+  await title(app, '둘 차례입니다');
+  assert.equal(await app.page.locator('dialog[open]').count(), 0);
+}));

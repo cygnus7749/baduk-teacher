@@ -161,12 +161,14 @@ export function reply({ kind, target, answer }, board, left, verdict) {
 
 const distance = (a, b) => Math.abs((a % 9) - (b % 9)) + Math.abs(Math.floor(a / 9) - Math.floor(b / 9));
 
-/** The answer and two likely places, in board order so that the order gives nothing away. */
+/** One right move and two likely wrong ones, in board order so that the order gives nothing away. */
 export function spots(puzzle, board, left) {
   const right = nextAnswer(puzzle, board, left);
   const { liberties } = group(board, puzzle.target);
   const close = new Set(near(liberties));
-  const others = [...moves(board, 'B', [])].map((m) => m.point).filter((p) => p !== right)
-    .sort((a, b) => close.has(b) - close.has(a) || distance(a, right) - distance(b, right) || a - b);
-  return [right, ...others.slice(0, 2)].sort((a, b) => a - b);
+  const others = [...moves(board, 'B', [])].filter((m) => m.point !== right)
+    .sort(({ point: a }, { point: b }) => close.has(b) - close.has(a) || distance(a, right) - distance(b, right) || a - b);
+  const wrong = [];
+  for (const m of others) if (wrong.length < 2 && judge(puzzle, m.board, left - 1) === 'bad') wrong.push(m.point);
+  return [right, ...wrong].sort((a, b) => a - b);
 }

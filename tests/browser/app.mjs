@@ -16,6 +16,7 @@ export async function openApp({ init, viewport, saved, tick = 1000, path: start 
       : path === '/src/steady.js' ? js(res, steady.replace('tick = 1000', `tick = ${tick}`)) : false),
   });
   const board = t.page.locator('#board');
+  let pressed = 0; // the app ignores a second press within 400 ms
   const app = {
     ...t,
     async tap(name) {
@@ -26,7 +27,11 @@ export async function openApp({ init, viewport, saved, tick = 1000, path: start 
     async put(name) { await app.tap(name); await app.tap(name); },
     stones: () => t.page.locator('#board .stone').count(),
     ghosts: () => t.page.locator('#board .ghost').count(),
-    press: (name) => t.page.getByRole('button', { name, exact: true }).click(),
+    async press(name) {
+      await t.page.waitForTimeout(Math.max(0, pressed + 420 - Date.now()));
+      await t.page.getByRole('button', { name, exact: true }).click();
+      pressed = Date.now();
+    },
     sees: (text) => t.page.getByText(text).first().waitFor({ timeout: 5000 }),
     wait: (n) => t.page.waitForFunction((c) => document.querySelectorAll('#board .stone').length === c, n, { timeout: 5000 }),
   };

@@ -1,7 +1,7 @@
 // Two jobs. GitHub Pages cannot send the two headers that shared memory needs,
 // so this worker adds them. It also keeps the app for use without internet.
 // `node scripts/stamp.mjs` renews VERSION whenever an app file changes.
-const VERSION = '1f1fc0dd9eb7';
+const VERSION = '92bd7a775b3a';
 const APP = `app-${VERSION}`;
 const ENGINE = 'engine-v1'; // also holds the networks that src/download.js saves
 const APP_FILES = [
