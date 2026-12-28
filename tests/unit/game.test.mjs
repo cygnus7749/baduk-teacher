@@ -279,3 +279,10 @@ test('센 값이 엔진과 1집 넘게 다르면 쉬기 전의 판을 더 깊이
     g.restart(); await myTurn(g);
   }
 });
+
+test('더 낫다는 자리에 두어 보아도 낫지 않으면 되묻지 않고 확실하지 않다고 적는다', async () => {
+  const lead = (moves) => (moves.length === 1 ? (moves[0].point === p('A1') ? -8 : -7) : 0); // the best move E5 is hardly better
+  const g = start((moves) => ({ lead: lead(moves), best: p('E5') }));
+  await put(g, 'A1'); await myTurn(g);
+  assert.deepEqual([g.state.asks, g.state.log[0].sure, g.state.log[0].fact], [0, false, null]);
+});

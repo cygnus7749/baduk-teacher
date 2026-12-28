@@ -4,7 +4,7 @@ import { chooseMove } from './opponent.js';
 import { boardAt, play } from './rules.js';
 import { countScore, isFinished, openPoints, secondLook } from './score.js';
 import { save } from './store.js';
-import { findFact, grade, shouldAsk } from './teacher.js';
+import { PROOF, WORTH_SAYING, findFact, grade, isBetter, shouldAsk } from './teacher.js';
 import * as words from './words.js';
 
 const VISITS = 200;
@@ -84,7 +84,8 @@ export function createGame({ engine, saved, rng = Math.random, onChange }) {
     completeLog(root.lead);
     const quick = await ask(engine.analyze(moves, { visits: QUICK }));
     const after = await ask(engine.analyze(moves, { visits: VISITS, human: true, ownership: true }));
-    const { loss, sure } = grade({ before: root, quick, after });
+    let { loss, sure } = grade({ before: root, quick, after });
+    if (sure && loss >= WORTH_SAYING) sure = isBetter({ better: await ask(engine.analyze([...earlier, { color: 'B', point: root.best }], PROOF)), after });
     const captured = point === PASS ? 0 : play(boardAt(earlier), moves[index]).captured.length;
     const entry = {
       index, color: 'B', point, leadBefore: root.lead, leadAfter: after.lead, best: root.best, sure,

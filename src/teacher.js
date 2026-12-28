@@ -9,6 +9,11 @@ export function grade({ before, quick, after }) {
   return { loss: Math.max(0, before.lead - after.lead), sure: Math.abs(quick.lead - after.lead) <= 2 };
 }
 
+/** Remarks say that another move was better. `better` is a look after playing it. */
+export const WORTH_SAYING = 3;
+export const PROOF = { visits: 400 };
+export const isBetter = ({ better, after }) => better.lead - after.lead >= 2;
+
 export function shouldAsk({ loss, sure, leadBefore, asks, askedThisTurn }) {
   return loss >= BIG_LOSS && sure && Math.abs(leadBefore) <= 20 && asks < MAX_ASKS && !askedThisTurn;
 }

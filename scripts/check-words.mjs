@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { open } from '../tests/browser/helpers.mjs';
-import { findFact, grade } from '../src/teacher.js';
+import { PROOF, findFact, grade, isBetter } from '../src/teacher.js';
 import { buildReview } from '../src/review.js';
 import { GIFT, question, reason } from '../src/words.js';
 import { toGtp } from '../src/engine.js';
@@ -101,6 +101,7 @@ for (const g of games) {
 }
 let next = 0;
 let compared = 0;
+let silent = 0;
 const wrong = [];
 const all = [...picked.map((c) => ({ ...c, kind: c.fact.kind, better: c.before.best, said: c.said.join(' ') })), ...gifts.slice(0, Number(values.gifts))];
 await Promise.all(Array.from({ length: Number(values.workers) }, async () => {
@@ -108,6 +109,10 @@ await Promise.all(Array.from({ length: Number(values.workers) }, async () => {
   await t.page.evaluate(async () => { window.engine = await (await import('/src/engine.js')).createEngine({ human: false, onProgress() {} }); });
   while (next < all.length) {
     const c = all[next++];
+    if (c.fact) { // the app stays silent unless the better move proves better
+      const better = await t.page.evaluate(([m, o]) => window.engine.analyze(m, o), [[...c.earlier, { color: 'B', point: c.better }], PROOF]);
+      if (!isBetter({ better, after: c.after })) { silent++; continue; }
+    }
     if (c.fact && !checkBoard(c)) { wrong.push({ c, why: 'board' }); continue; }
     if (!/더 컸습니다|더 유리했습니다/.test(c.said)) continue;
     compared++;
@@ -120,5 +125,5 @@ await Promise.all(Array.from({ length: Number(values.workers) }, async () => {
 }));
 const kinds = {};
 for (const c of all) kinds[c.kind] = (kinds[c.kind] ?? 0) + 1;
-console.log(`${all.length} remarks checked ${JSON.stringify(kinds)}, moves compared ${compared}, wrong ${wrong.length}`);
+console.log(`${all.length} remarks checked ${JSON.stringify(kinds)}, kept silent ${silent}, moves compared ${compared}, wrong ${wrong.length}`);
 for (const { c, why } of wrong) console.log(`  ${c.kind} move ${c.earlier.length + 1} ${toGtp(c.move.point)}: ${why} | ${c.said}`);
