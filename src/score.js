@@ -15,6 +15,13 @@ export function openPoints(board, ownership, afterPass = ownership) {
   return ownership.flatMap((v, p) => (!board.stones[p] && (Math.abs(v) < SETTLED || Math.abs(v - afterPass[p]) >= SETTLED) ? [p] : []));
 }
 
+/** The position to look at again when the count and the engine disagree: with
+ * the closing passes taken off, a deeper look still finds stones that can be captured. */
+export function secondLook(moves, score, look) {
+  if (Math.abs(score.margin - look.lead) <= 1) return null;
+  return { moves: moves.slice(0, moves.findLastIndex((m) => m.point !== PASS) + 1), options: { visits: 800, ownership: true } };
+}
+
 /** `doubtful`: someone may still own, live or die differently. The engine says which stones are dead; the counting itself follows the rules. */
 export function countScore(board, { lead, ownership }) {
   const dead = board.stones.flatMap((c, p) => (c && (c === 'B' ? -1 : 1) * ownership[p] >= SETTLED ? [p] : []));

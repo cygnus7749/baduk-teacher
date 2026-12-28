@@ -265,3 +265,17 @@ test('엔진이 가장 좋다고 본 수는 내 집 안에 두었어도 헛수�
   await put(g, 'A1'); await myTurn(g);
   assert.equal(g.state.log[0].filledOwn, false);
 });
+
+test('센 값이 엔진과 1집 넘게 다르면 쉬기 전의 판을 더 깊이 다시 본다', async () => {
+  for (const [deeper, sure] of [[4, true], [30, false]]) {
+    const looks = [];
+    const g = start((moves, { visits }) => {
+      if (visits > 200) looks.push(moves.at(-1).point === PASS);
+      return { best: PASS, lead: visits > 200 ? deeper : 4, ownership };
+    }, { saved: savedAt(finished) });
+    await myTurn(g); g.pass();
+    await until(() => g.state.score);
+    assert.deepEqual([g.state.score.sure, looks], [sure, [false]]);
+    g.restart(); await myTurn(g);
+  }
+});

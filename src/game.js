@@ -2,7 +2,7 @@ import { PASS } from './engine.js';
 import { FIRST_LEVEL, nextLevel } from './level.js';
 import { chooseMove } from './opponent.js';
 import { boardAt, play } from './rules.js';
-import { countScore, isFinished, openPoints } from './score.js';
+import { countScore, isFinished, openPoints, secondLook } from './score.js';
 import { save } from './store.js';
 import { findFact, grade, shouldAsk } from './teacher.js';
 import * as words from './words.js';
@@ -125,7 +125,11 @@ export function createGame({ engine, saved, rng = Math.random, onChange }) {
     change({ phase: 'count', message: '', marks: [], ghost: null, score: null });
     const look = known ?? await ask(engine.analyze(state.moves, { visits: VISITS, ownership: true }));
     completeLog(look.lead);
-    change({ score: countScore(boardAt(state.moves), look) });
+    const board = boardAt(state.moves);
+    let score = countScore(board, look);
+    const again = secondLook(state.moves, score, look);
+    if (again) score = countScore(board, await ask(engine.analyze(again.moves, again.options)));
+    change({ score });
   }
 
   /** Picks up wherever the saved game stopped. */

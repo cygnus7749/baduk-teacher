@@ -5,7 +5,7 @@ import { readFileSync, createReadStream, statSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { parseArgs } from 'node:util';
 import { open } from '../tests/browser/helpers.mjs';
-import { countScore } from '../src/score.js';
+import { countScore, secondLook } from '../src/score.js';
 import { boardAt } from '../src/rules.js';
 
 const { values } = parseArgs({ options: { games: { type: 'string', multiple: true, default: ['.cache/games.jsonl'] }, judge: { type: 'string', default: '.cache/kata9x9.bin.gz' }, workers: { type: 'string', default: '4' } } });
@@ -23,6 +23,16 @@ const list = games.map((g) => {
   const moves = g.moves.map((point, i) => ({ color: 'BW'[i % 2], point }));
   return { moves, score: countScore(boardAt(moves), g.looks.at(-1)), lead: g.looks.at(-1).lead };
 });
+const own = await open('/check/'); // the app's own network, for its second looks
+await own.page.evaluate(async () => { window.engine = await (await import('/src/engine.js')).createEngine({ human: false, onProgress() {} }); });
+let seconds = 0;
+for (const g of list) {
+  const again = secondLook(g.moves, g.score, g);
+  if (!again) continue;
+  seconds++;
+  g.score = countScore(boardAt(g.moves), await own.page.evaluate((a) => window.engine.analyze(a.moves, a.options), again));
+}
+await own.close();
 let next = 0;
 await Promise.all(Array.from({ length: Number(values.workers) }, async () => {
   const t = await open('/check/', { onRequest });
@@ -36,5 +46,5 @@ await Promise.all(Array.from({ length: Number(values.workers) }, async () => {
 const agree = list.filter((g) => Math.abs(g.score.margin - g.judge) <= 1);
 const wrong = list.filter((g) => g.score.sure && Math.abs(g.score.margin - g.judge) > 1);
 const exact = list.filter((g) => Math.abs(g.score.margin - g.judge) < 0.5);
-console.log(`${list.length} games: count within 1 point of the judge ${agree.length} (within half a point ${exact.length}), app was sure ${list.filter((g) => g.score.sure).length}, sure but wrong ${wrong.length}`);
+console.log(`${list.length} games: count within 1 point of the judge ${agree.length} (within half a point ${exact.length}), app was sure ${list.filter((g) => g.score.sure).length}, sure but wrong ${wrong.length}, second looks ${seconds}`);
 for (const g of list.filter((g) => !agree.includes(g) || !g.score.sure)) console.log(`  count ${g.score.margin} engine ${g.lead.toFixed(1)} judge ${g.judge.toFixed(1)} sure ${g.score.sure}`);
