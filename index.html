@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#231c17">
+<title>바둑 선생님</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div>
+    <h1 id="title">바둑 선생님</h1>
+    <p id="sub"></p>
+  </div>
+  <button id="settings" type="button">설정</button>
+</header>
+<div id="frame"><svg id="board" viewBox="0 0 360 360" role="img" hidden></svg></div>
+<main>
+  <div id="said" aria-live="polite">
+    <p id="text"></p>
+    <dl id="rows"></dl>
+    <p id="note"></p>
+    <progress id="bar" max="1" value="0" hidden></progress>
+  </div>
+  <div id="buttons"></div>
+</main>
+<dialog id="menu" aria-label="설정"><div id="choices"></div></dialog>
+<script type="module" src="src/ui/app.js"></script>
+</body>
+</html>

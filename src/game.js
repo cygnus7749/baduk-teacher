@@ -200,10 +200,17 @@ export function createGame({ engine, saved, rng = Math.random, onChange }) {
     newGame() {
       const { score } = state;
       const level = score && (score.resigned || score.sure) ? nextLevel(state.level, score) : state.level;
+      game.restart({ ...state, level, tip: true });
+    },
+
+    /** Drops this game without counting it. */
+    restart(keep = state) {
       before = null;
-      change(blank({ ...state, level }));
+      change(blank(keep));
       think(yourTurn);
     },
+
+    setSound(sound) { change({ sound }); },
 
     /** Compares another move with the one that was played. Null when the engine failed. */
     async retry(entry, point) {

@@ -217,3 +217,12 @@ test('새 판을 시작하면 늦게 온 답은 버린다', async () => {
   await new Promise((ok) => setTimeout(ok, 20));
   assert.deepEqual([g.state.moves, g.state.log], [[], []]);
 });
+
+test('처음부터 다시는 승패에 넣지 않고 소리 설정은 남긴다', async () => {
+  const g = start(over, { saved: savedAt(finished) });
+  g.setSound(true);
+  await myTurn(g); g.pass();
+  await until(() => g.state.score);
+  g.restart();
+  assert.deepEqual([g.state.moves, g.state.level.margins, g.state.sound, g.state.score], [[], [], true, null]);
+});
