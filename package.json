@@ -1,0 +1,10 @@
+{
+  "name": "baduk-teacher",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:unit": "node --test tests/unit/*.test.mjs",
+    "test:browser": "node --test --test-concurrency=1 tests/browser/*.test.mjs",
+    "start": "node scripts/serve.mjs"
+  }
+}

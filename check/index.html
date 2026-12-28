@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>휴대폰 시험</title>
+<style>
+body { margin: 0; padding: 24px 16px; background: #231c17; color: #f3ebdc; font: 18px/1.6 system-ui, sans-serif; word-break: keep-all; }
+h1 { font-size: 25px; margin: 0 0 12px; }
+button { width: 100%; height: 52px; border: 0; border-radius: 10px; background: #b9d3bd; color: #17201a; font: 700 17px system-ui, sans-serif; }
+button:disabled { opacity: .5; }
+#result { font-size: 30px; font-weight: 700; margin: 20px 0 8px; }
+#detail { white-space: pre-line; }
+progress { width: 100%; height: 14px; margin-top: 16px; }
+</style>
+</head>
+<body>
+<h1>휴대폰 시험</h1>
+<p>바둑 엔진이 이 휴대폰에서 잘 도는지 봅니다. 처음에 약 100MB를 받으므로 와이파이에서 눌러 주십시오. 몇 분 걸립니다. 끝날 때까지 이 화면을 켜 두십시오.</p>
+<button id="go" type="button" disabled>시험 시작</button>
+<progress id="bar" max="1" value="0" hidden></progress>
+<div id="result" role="status"></div>
+<div id="detail"></div>
+<script type="module" src="check.js"></script>
+</body>
+</html>
