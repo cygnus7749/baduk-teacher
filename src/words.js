@@ -33,3 +33,22 @@ export const HARDLY_ANY_LEFT = '이제 더 둘 곳이 거의 없습니다. 한 �
 export const NOT_SETTLED = '아직 정해지지 않은 곳이 있습니다. 표시한 곳을 살펴보십시오. 그래도 쉬려면 한 번 더 누르십시오.';
 export const APP_PASSED = '상대가 한 수 쉬었습니다.';
 export const ENGINE_STOPPED = '엔진이 멈췄습니다. 판은 저장되어 있습니다. 페이지를 다시 열어 주십시오.';
+
+/** 28.5 -> '28집 반' */
+export function area(n) {
+  const whole = Math.floor(n);
+  if (n === whole) return `${whole}집`;
+  return whole ? `${whole}집 반` : '반 집';
+}
+export function result({ resigned, sure, margin }) {
+  if (resigned) return '이 판은 여기서 마쳤습니다';
+  if (!sure) return '이 판은 제가 정확히 세지 못했습니다';
+  return `${area(Math.abs(margin))} ${margin > 0 ? '이겼습니다' : '졌습니다'}`;
+}
+export const gift = (entry) => `저는 점이 찍힌 흰 돌 자리에 두었습니다. 점선 자리에 두었다면 제가 ${points(entry.leadAfter - entry.leadBefore)} 더 유리했습니다.`;
+export const giftSentence = ({ giftTotal }) => (giftTotal < 1 ? '이번 판은 양보하지 않았습니다.' : `모두 합쳐 ${points(giftTotal)}을 양보했습니다.`);
+export const regret = (entry) => (entry.sure ? question(entry.fact) : NOT_SURE);
+export const regretReason = (entry, timesSeen = 1) => (entry.sure ? reason(entry.fact, timesSeen) : '');
+export const NO_REGRET = '크게 아쉬운 수가 없었습니다.';
+export const filledOwn = (times) => (times < 2 ? '' : `이미 끝난 내 집 안에 ${COUNTS[times] ?? times} 번 두었습니다. 그런 곳은 두지 않아도 내 집입니다.`);
+export const RETRY = { better: '원래 둔 수보다 나은 자리입니다.', same: '원래 둔 수와 비슷합니다.', worse: '원래 둔 수보다 아쉬운 자리입니다.' };
