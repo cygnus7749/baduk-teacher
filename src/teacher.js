@@ -13,10 +13,13 @@ export function shouldAsk({ loss, sure, leadBefore, asks, askedThisTurn }) {
   return loss >= BIG_LOSS && sure && Math.abs(leadBefore) <= 20 && asks < MAX_ASKS && !askedThisTurn;
 }
 
-/** The two Black groups that a White stone on `point` keeps apart there, if any. */
+/** True when the White stone on `point` keeps two Black groups apart, and no
+ * single Black move brings all the groups around it together again. */
 function separated(board, point) {
-  const black = neighbors(point).filter((n) => board.stones[n] === 'B').map((n) => group(board, n).stones);
-  return black.some((g) => !g.includes(black[0][0]));
+  const around = neighbors(point).filter((n) => board.stones[n] === 'B');
+  const together = (b) => { const { stones } = group(b, around[0]); return around.every((n) => stones.includes(n)); };
+  if (around.length < 2 || together(board)) return false;
+  return !board.stones.some((c, p) => { const r = !c && play(board, { color: 'B', point: p }); return r && r.ok && together(r.board); });
 }
 
 /** Finds something true to say about Black's move. Everything but the size of

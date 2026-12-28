@@ -60,3 +60,19 @@ test('만든 재료 화면에 허가문이 있다', async () => {
     for (const name of ['KataGo', 'Eigen', 'web-katrain', 'neural net']) await text.filter({ hasText: new RegExp(name, 'i') }).waitFor({ timeout: 3000 });
   } finally { await t.close(); }
 });
+
+test('처음 열다가 끊기면 안내하고, 다시 누르면 열린다', async () => {
+  let broken = true;
+  const t = await open('/', { isolated: false, onRequest(path, res) {
+    if (!broken || path !== '/engine/katago.wasm') return false;
+    res.destroy();
+    return true;
+  } });
+  try {
+    const again = t.page.getByRole('button', { name: '다시 시도' });
+    await again.waitFor({ timeout: 8000 });
+    broken = false;
+    await again.click();
+    await t.page.getByRole('button', { name: '받기' }).waitFor({ timeout: 8000 });
+  } finally { await t.close(); }
+});

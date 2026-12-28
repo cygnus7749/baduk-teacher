@@ -35,5 +35,6 @@ await Promise.all(Array.from({ length: Number(values.workers) }, async () => {
 }));
 const agree = list.filter((g) => Math.abs(g.score.margin - g.judge) <= 1);
 const wrong = list.filter((g) => g.score.sure && Math.abs(g.score.margin - g.judge) > 1);
-console.log(`${list.length} games: count matches the judge ${agree.length}, app was sure ${list.filter((g) => g.score.sure).length}, sure but wrong ${wrong.length}`);
+const exact = list.filter((g) => Math.abs(g.score.margin - g.judge) < 0.5);
+console.log(`${list.length} games: count within 1 point of the judge ${agree.length} (within half a point ${exact.length}), app was sure ${list.filter((g) => g.score.sure).length}, sure but wrong ${wrong.length}`);
 for (const g of list.filter((g) => !agree.includes(g) || !g.score.sure)) console.log(`  count ${g.score.margin} engine ${g.lead.toFixed(1)} judge ${g.judge.toFixed(1)} sure ${g.score.sure}`);

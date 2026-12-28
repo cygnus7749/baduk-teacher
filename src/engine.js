@@ -6,11 +6,12 @@ export const toGtp = (point) => (point === PASS ? 'pass' : COLUMNS[point % 9] + 
 export const fromGtp = (name) => (name.toLowerCase() === 'pass' ? PASS : (9 - Number(name[1])) * 9 + COLUMNS.indexOf(name[0]));
 
 /** Every `lead` is in points, and positive when Black is ahead. */
-export async function createEngine({ human, onProgress }) {
+export async function createEngine({ human, onProgress, signal }) {
   const total = SMALL.size + (human ? HUMAN.size : 0);
   await downloadParts(SMALL, (got) => onProgress(got, total));
   if (human) await downloadParts(HUMAN, (got) => onProgress(SMALL.size + got, total));
 
+  signal?.throwIfAborted();
   const worker = new Worker(new URL('./engine-worker.js', import.meta.url), { type: 'module' });
   const waiting = new Map();
   let count = 0;
@@ -24,6 +25,7 @@ export async function createEngine({ human, onProgress }) {
     waiting.clear();
     worker.terminate();
   };
+  signal?.addEventListener('abort', () => die('stopped'));
   worker.onerror = (event) => die(event.message || 'engine worker failed');
   worker.onmessage = ({ data }) => {
     if (data.fatal) return die(data.fatal);

@@ -27,16 +27,16 @@ test('집 세기 → 양보한 곳 → 아쉬웠던 한 수 → 새 판', () => 
   assert.equal(await app.page.locator('#board .dead').count(), 5);
   await app.press('제가 양보한 곳 보기');
   await app.sees('10번째 수');
-  await app.sees('약 6집 더 유리했습니다');
+  await app.sees('점선 자리에 두었다면 제가 더 유리했습니다.');
   assert.equal(await app.page.locator('#board .mark').count(), 1);
   await app.press('다음');
   await app.sees('14번째 수');
-  assert.doesNotMatch(await app.page.locator('body').innerText(), /모두 합쳐/);
+  assert.doesNotMatch(await app.page.locator('body').innerText(), /약 \d/);
   await app.press('아쉬웠던 한 수 보기');
   await app.sees('다른 곳에 더 큰 자리가 있었습니다. 어디일까요?');
   assert.equal(await app.page.locator('#board .mark').count(), 0);
   await app.press('이유를 듣는다');
-  await app.sees('표시한 자리가 약 14집 더 컸습니다.');
+  await app.sees('표시한 자리가 더 컸습니다.');
   await app.press('새 판 두기');
   await app.wait(0);
   const { level } = await app.page.evaluate(() => JSON.parse(localStorage.getItem('baduk-teacher/v1')));
@@ -62,7 +62,8 @@ test('다시 둔 수가 원래보다 나은지 말한다', () => withApp({ init:
 
 test('확실히 세지 못한 판은 그렇게 말하고 승패를 보이지 않는다', () => withApp({ init: `() => { (${init})(); window.lead = () => 9; }` }, async (app) => {
   await app.sees('이 판은 제가 정확히 세지 못했습니다');
-  assert.doesNotMatch(await app.page.locator('body').innerText(), /이겼|졌습|합계/);
+  await app.sees('엔진의 계산과 제가 센 결과가 다릅니다.');
+  assert.doesNotMatch(await app.page.locator('body').innerText(), /이겼|졌습|합계|살았는지/);
 }));
 
 test('양보도 아쉬운 수도 없는 판', () => withApp({ saved: { ...saved, log: moves.map((_, i) => entry(i, 0)) } }, async (app) => {

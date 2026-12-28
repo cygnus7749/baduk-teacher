@@ -92,7 +92,7 @@ function scorePage({ moves, score }) {
   if (score.resigned) return show({ title, board: boardOf(moves), buttons: [toGifts] });
   const board = boardOf(moves, { last: null, owner: score.owner, dead: score.dead });
   const buttons = [['더 두어 확인하기', game.keepPlaying], toGifts];
-  if (!score.sure) return show({ title, sub: '이 판의 결과는 적지 않습니다.', board, buttons, text: '살았는지 확실하지 않은 돌이 있습니다. 더 두어 보면 알 수 있습니다.' });
+  if (!score.sure) return show({ title, sub: '이 판의 결과는 적지 않습니다.', board, buttons, text: score.doubtful ? words.CANNOT_COUNT.doubtful : words.CANNOT_COUNT.differs });
   const { stones, captures } = boardAt(moves);
   const dead = score.dead.filter((p) => stones[p] === 'W').length;
   show({
@@ -115,7 +115,7 @@ function giftPage({ moves }, review) {
     title: review.gifts.length > 1 ? '제가 양보한 두 곳' : '제가 양보한 곳',
     sub: `${review.gifts.length > 1 ? `${ORDER[page.index]} · ` : ''}${entry.index + 1}번째 수`,
     board: boardOf(moves.slice(0, entry.index + 1), { marks: entry.best === PASS ? [] : [entry.best] }),
-    text: words.gift(entry), note: more ? '' : words.giftSentence(review),
+    text: words.GIFT, note: more ? '' : words.giftSentence(review),
     buttons: [more ? ['다음', () => go({ name: 'gift', index: page.index + 1 }), 'main'] : toRegret],
   });
 }
@@ -171,7 +171,7 @@ const close = () => $('menu').close();
 function settings() {
   menu([
     ...(game ? [
-      [game.state.sound ? '소리 끄기' : '소리 켜기', () => { game.setSound(!game.state.sound); settings(); }],
+      [game.state.sound ? '소리 끄기' : '소리 켜기', () => { game.setSound(!game.state.sound); if (game.state.sound) click(); settings(); }],
       ['이 판을 처음부터 다시', () => menu(['두던 판을 지우고 새로 시작합니다. 이긴 판과 진 판에는 넣지 않습니다.', ['새로 시작한다', () => { close(); leaving = false; game.restart(); }], ['돌아가기', settings, 'main']])],
     ] : []),
     ['만든 재료', notice],
@@ -186,6 +186,7 @@ async function notice() {
 let audio = null;
 function click() {
   audio ??= new AudioContext();
+  audio.resume(); // phones start and leave it suspended
   const [tone, volume] = [audio.createOscillator(), audio.createGain()];
   tone.frequency.setValueAtTime(900, audio.currentTime);
   tone.frequency.exponentialRampToValueAtTime(180, audio.currentTime + 0.05);
@@ -201,7 +202,7 @@ function click() {
 function begin() {
   let stones = null;
   game = createGame({
-    engine: steadyEngine(() => createEngine({ human: true, onProgress() {} })),
+    engine: steadyEngine((signal) => createEngine({ human: true, onProgress() {}, signal })),
     saved: load(),
     onChange(state) {
       if (stones !== null && state.sound && state.moves.length > stones && state.moves.at(-1).point !== PASS) click();
@@ -237,6 +238,9 @@ async function download() {
 }
 
 $('settings').onclick = settings;
-if (!await isolate()) show({ title: '바둑 선생님', text: '이 브라우저에서는 엔진을 켤 수 없습니다. 사파리나 크롬에서 열어 주십시오.' });
+show({ title: '바둑 선생님', text: '준비하는 중입니다.' });
+const supported = await isolate().catch((error) => { console.error(error); return null; });
+if (supported === null) show({ title: '바둑 선생님', text: '앱을 받다가 끊겼습니다. 인터넷 연결을 확인하고 다시 눌러 주십시오.', buttons: [['다시 시도', () => location.reload(), 'main']] });
+else if (!supported) show({ title: '바둑 선생님', text: '이 브라우저에서는 엔진을 켤 수 없습니다. 사파리나 크롬에서 열어 주십시오.' });
 else if (await isDownloaded(SMALL) && await isDownloaded(HUMAN)) begin();
 else offerDownload();

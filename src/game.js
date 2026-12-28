@@ -55,7 +55,7 @@ export function createGame({ engine, saved, rng = Math.random, onChange }) {
     }
     return before.look;
   }
-  const lookPassed = (moves, color) => engine.analyze([...moves, { color, point: PASS }], { visits: VISITS });
+  const lookPassed = (moves, color) => engine.analyze([...moves, { color, point: PASS }], { visits: VISITS, ownership: true });
 
   /** The result of the app's move is only known at the next look. */
   function completeLog(lead) {
@@ -65,7 +65,7 @@ export function createGame({ engine, saved, rng = Math.random, onChange }) {
 
   async function yourTurn(ask) {
     const { moves } = state;
-    change({ phase: 'you', message: isPass(moves.at(-1)) ? words.APP_PASSED : '' });
+    change({ phase: 'you', message: isPass(moves.at(-1)) ? words.APP_PASSED : '', marks: [] });
     const root = await ask(lookBefore(moves));
     completeLog(root.lead);
     save(state);
@@ -88,7 +88,7 @@ export function createGame({ engine, saved, rng = Math.random, onChange }) {
     const captured = point === PASS ? 0 : play(boardAt(earlier), moves[index]).captured.length;
     const entry = {
       index, color: 'B', point, leadBefore: root.lead, leadAfter: after.lead, best: root.best, sure,
-      filledOwn: point !== PASS && root.ownership[point] >= 0.9 && !captured && loss >= 0.5 && loss < 3,
+      filledOwn: point !== PASS && root.best !== point && root.ownership[point] >= 0.9 && !captured && loss >= 0.5 && loss < 3,
       fact: sure ? findFact({ moves: earlier, point, before: root, after, loss }) : null,
     };
     const askedThisTurn = state.askedAt === index || state.warnedAt === index;
@@ -168,7 +168,8 @@ export function createGame({ engine, saved, rng = Math.random, onChange }) {
         completeLog(root.lead);
         const passed = root.best === PASS ? root : await ask(lookPassed(moves, 'B'));
         if (isFinished({ root, passed })) return place(PASS);
-        change({ phase: 'you', warnedAt: moves.length, message: words.NOT_SETTLED, marks: openPoints(boardAt(moves), root.ownership) });
+        const marks = openPoints(boardAt(moves), root.ownership, passed.ownership);
+        change({ phase: 'you', warnedAt: moves.length, message: marks.length ? words.NOT_SETTLED : words.NOT_OVER, marks });
       });
     },
 
@@ -225,7 +226,7 @@ export function createGame({ engine, saved, rng = Math.random, onChange }) {
   const settled = ['asking', 'why'].includes(state.phase) || (state.phase === 'count' && state.score);
   if (settled) onChange(state);
   else {
-    state.ghost = null;
+    Object.assign(state, { ghost: null, warnedAt: -1 });
     think(resume);
   }
   return game;

@@ -79,7 +79,7 @@ test('이유를 들으면 표시가 나오고, 계속 두면 앱이 둔다', asy
   g.answer('why');
   assert.equal(g.state.phase, 'why');
   assert.deepEqual(g.state.marks, [p('E5')]);
-  assert.match(g.state.message, /약 8집/);
+  assert.match(g.state.message, /더 컸습니다/);
   g.answer('go');
   await myTurn(g);
   assert.deepEqual([g.state.moves.length, g.state.marks], [2, []]);
@@ -225,4 +225,43 @@ test('처음부터 다시는 승패에 넣지 않고 소리 설정은 남긴다'
   await until(() => g.state.score);
   g.restart();
   assert.deepEqual([g.state.moves, g.state.level.margins, g.state.sound, g.state.score], [[], [], true, null]);
+});
+
+test('쉬면 주인이 바뀌는 곳을 표시한다', async () => {
+  const passing = (moves) => moves.at(-1)?.point === PASS;
+  const g = start((moves) => ({ lead: passing(moves) ? -9 : 0, ownership: Array(81).fill(1).map((v, q) => (passing(moves) && q === p('B2') ? -1 : v)) }));
+  await put(g, 'E5'); await myTurn(g);
+  g.pass();
+  await until(() => g.state.marks.length);
+  assert.deepEqual(g.state.marks, [p('B2')]);
+  assert.match(g.state.message, /표시한 곳/);
+});
+
+test('표시할 곳이 없으면 표시했다고 말하지 않는다', async () => {
+  const g = start((moves) => ({ lead: moves.at(-1)?.point === PASS ? -9 : 0, ownership: Array(81).fill(1) }));
+  await put(g, 'E5'); await myTurn(g);
+  g.pass();
+  await until(() => g.state.message.includes('아직'));
+  assert.deepEqual(g.state.marks, []);
+  assert.equal(g.state.message, '아직 끝나지 않았습니다. 지금 쉬면 집을 잃을 수 있습니다. 그래도 쉬려면 한 번 더 누르십시오.');
+});
+
+test('쉬기 안내 뒤에 닫았다가 열면 표시가 남지 않고 다시 안내한다', async () => {
+  const look = (moves) => ({ lead: moves.at(-1)?.point === PASS ? -9 : 0 });
+  const g = start(look);
+  await put(g, 'E5'); await myTurn(g);
+  g.pass();
+  await until(() => g.state.marks.length);
+  const again = start(look);
+  await myTurn(again);
+  assert.deepEqual(again.state.marks, []);
+  again.pass();
+  await until(() => again.state.marks.length);
+  assert.equal(again.state.moves.length, 2);
+});
+
+test('엔진이 가장 좋다고 본 수는 내 집 안에 두었어도 헛수라고 적지 않는다', async () => {
+  const g = start((moves) => ({ lead: moves.length ? -1 : 0, best: p('A1'), ownership: Array(81).fill(0.95) }));
+  await put(g, 'A1'); await myTurn(g);
+  assert.equal(g.state.log[0].filledOwn, false);
 });

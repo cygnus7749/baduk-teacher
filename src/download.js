@@ -38,8 +38,17 @@ export async function downloadParts(file, onProgress) {
   }
 }
 
-/** Decompresses straight into one buffer: a phone has no room for copies. */
+/** Decompresses straight into one buffer: a phone has no room for copies.
+ * Pieces that cannot be read are thrown away, so the next visit fetches them again. */
 export async function readParts(file) {
+  try { return await decompress(file); } catch (error) {
+    const cache = await caches.open(CACHE);
+    await Promise.all(file.parts.map((url) => cache.delete(url)));
+    throw error;
+  }
+}
+
+async function decompress(file) {
   const cache = await caches.open(CACHE);
   const urls = [...file.parts];
   let reader = null;

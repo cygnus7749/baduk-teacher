@@ -3,18 +3,20 @@ import { neighbors, other } from './rules.js';
 
 const KOMI = 6.5;
 const SETTLED = 0.8;
+// The small network's lead is off by up to 2 points even on finished boards.
+const LEAD_WOBBLE = 3;
 
 export function isFinished({ root, passed }) {
   return root.best === PASS || root.lead - passed.lead <= 0.5;
 }
 
-export function openPoints(board, ownership) {
-  return ownership.flatMap((v, p) => (!board.stones[p] && Math.abs(v) < SETTLED ? [p] : []));
+/** Empty points with no sure owner, and those that change hands when Black passes. */
+export function openPoints(board, ownership, afterPass = ownership) {
+  return ownership.flatMap((v, p) => (!board.stones[p] && (Math.abs(v) < SETTLED || Math.abs(v - afterPass[p]) >= SETTLED) ? [p] : []));
 }
 
-/** The engine says which stones are dead; the counting itself follows the rules. */
+/** `doubtful`: someone may still own, live or die differently. The engine says which stones are dead; the counting itself follows the rules. */
 export function countScore(board, { lead, ownership }) {
-  const doubtful = board.stones.some((c, p) => c && Math.abs(ownership[p]) < SETTLED);
   const dead = board.stones.flatMap((c, p) => (c && (c === 'B' ? -1 : 1) * ownership[p] >= SETTLED ? [p] : []));
   const left = board.stones.map((c, p) => (dead.includes(p) ? null : c));
 
@@ -31,6 +33,10 @@ export function countScore(board, { lead, ownership }) {
     }
   }
 
+  // The engine must see the same owner at every point: stones, territory and neutral points.
+  const seenAs = (p) => (ownership[p] >= SETTLED ? 'B' : ownership[p] <= -SETTLED ? 'W' : null);
+  const doubtful = left.some((c, p) => (c ?? owner[p]) !== seenAs(p));
+
   const side = (color, komi) => {
     const empty = owner.filter((c, p) => c === color && !dead.includes(p)).length;
     const taken = dead.filter((p) => board.stones[p] === other(color)).length;
@@ -40,5 +46,5 @@ export function countScore(board, { lead, ownership }) {
   const black = side('B', 0);
   const white = side('W', KOMI);
   const margin = black.total - white.total;
-  return { sure: !doubtful && Math.abs(margin - lead) <= 1, owner, dead, black, white, margin };
+  return { sure: !doubtful && Math.abs(margin - lead) <= LEAD_WOBBLE, doubtful, owner, dead, black, white, margin };
 }

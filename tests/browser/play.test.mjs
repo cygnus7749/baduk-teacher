@@ -41,7 +41,7 @@ test('되묻기: 이유를 들으면 표시가 나오고, 물러서면 돌이 �
   await app.sees('잠깐, 한 번 더 볼까요?');
   assert.equal(await app.page.locator('#board .mark').count(), 0);
   await app.press('이유를 듣는다');
-  await app.sees('표시한 자리가 약 8집 더 컸습니다.');
+  await app.sees('표시한 자리가 더 컸습니다.');
   assert.equal(await app.page.locator('#board .mark').count(), 1);
   await app.press('물러서 다시 둔다');
   await app.wait(0);

@@ -17,9 +17,24 @@ test('시안의 판은 31집 대 28집 반', () => {
   assert.equal(s.owner[fromGtp('C5')], 'B', '잡힌 흰 돌이 있던 자리');
 });
 
-test('엔진과 1집 넘게 다르면 확실하지 않다', () => {
-  assert.equal(countScore(board, { lead: 3.6, ownership }).sure, false);
-  assert.equal(countScore(board, { lead: 3.4, ownership }).sure, true);
+test('자리마다 주인이 맞으면 엔진의 집 차이가 3집까지 흔들려도 확실하다', () => {
+  assert.equal(countScore(board, { lead: 5.4, ownership }).sure, true);
+  assert.equal(countScore(board, { lead: 5.6, ownership }).sure, false);
+});
+
+test('내 집으로 센 자리를 엔진이 내 집으로 보지 않으면 확실하지 않다', () => {
+  const own = [...ownership];
+  own[fromGtp('A9')] = 0.1; // as in a seki, where an eye is no territory
+  const s = countScore(board, { lead, ownership: own });
+  assert.deepEqual([s.sure, s.doubtful], [false, true]);
+  assert.equal(countScore(board, { lead: 9, ownership }).doubtful, false);
+});
+
+test('아무의 집도 아니라고 센 자리를 엔진이 한쪽 집으로 보면 확실하지 않다', () => {
+  const b = emptyBoard();
+  b.stones[0] = 'B';
+  b.stones[80] = 'W';
+  assert.equal(countScore(b, { lead: -6.5, ownership: Array(81).fill(1) }).sure, false);
 });
 
 test('살았는지 모르는 돌이 있으면 확실하지 않다', () => {

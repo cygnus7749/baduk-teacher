@@ -1,7 +1,8 @@
 // Every sentence the teacher can say. Nothing is made up while playing.
+// Numbers are only for what the app counted on the board. The engine's points
+// are an estimate that moves when it thinks longer, so they are never quoted.
 const COUNTS = ['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열'];
 const stones = (n) => `돌 ${COUNTS[n] ?? n} 개`.replace(/(\d) 개/, '$1개');
-const points = (n) => `약 ${Math.round(n)}집`;
 
 const QUESTIONS = {
   danger: (f) => `검은 ${stones(f.count)}는 숨 쉴 자리가 하나만 남았습니다. 흰 돌이 그 자리에 오면 어떻게 될까요?`,
@@ -14,8 +15,8 @@ const REASONS = {
   danger: (f, term) => `표시한 자리에 흰 돌이 오면 검은 ${stones(f.count)}가 잡힙니다${term}.`,
   missed: (f) => `표시한 자리에 두면 흰 ${stones(f.count)}를 잡습니다.`,
   cut: (f, term) => `표시한 자리에 흰 돌이 오면 검은 돌은 그 자리에서 이어질 수 없습니다${term}.`,
-  bigger: (f) => `표시한 자리가 ${points(f.loss)} 더 컸습니다.`,
-  unknown: (f) => `다른 곳이 ${points(f.loss)} 더 컸습니다. 이유는 저도 쉬운 말로 설명하기 어렵습니다.`,
+  bigger: () => '표시한 자리가 더 컸습니다.',
+  unknown: () => '다른 곳이 더 컸습니다. 이유는 저도 쉬운 말로 설명하기 어렵습니다.',
 };
 const TERMS = { danger: '(단수)', cut: '(끊김)' };
 const ILLEGAL = {
@@ -31,6 +32,7 @@ export const illegal = (why) => ILLEGAL[why];
 export const NOT_SURE = '이 부분은 저도 확실하지 않습니다.';
 export const HARDLY_ANY_LEFT = '이제 더 둘 곳이 거의 없습니다. 한 수 쉬면 집을 셉니다.';
 export const NOT_SETTLED = '아직 정해지지 않은 곳이 있습니다. 표시한 곳을 살펴보십시오. 그래도 쉬려면 한 번 더 누르십시오.';
+export const NOT_OVER = '아직 끝나지 않았습니다. 지금 쉬면 집을 잃을 수 있습니다. 그래도 쉬려면 한 번 더 누르십시오.';
 export const APP_PASSED = '상대가 한 수 쉬었습니다.';
 export const ENGINE_STOPPED = '엔진이 멈췄습니다. 판은 저장되어 있습니다. 페이지를 다시 열어 주십시오.';
 
@@ -45,16 +47,16 @@ export function result({ resigned, sure, margin }) {
   if (!sure) return '이 판은 제가 정확히 세지 못했습니다';
   return `${area(Math.abs(margin))} ${margin > 0 ? '이겼습니다' : '졌습니다'}`;
 }
-export const gift = (entry) => `저는 점이 찍힌 흰 돌 자리에 두었습니다. 점선 자리에 두었다면 제가 ${points(entry.leadAfter - entry.leadBefore)} 더 유리했습니다.`;
-/** The sum is only for small gifts: over a long game the large ones add up to more than the board holds. */
+export const GIFT = '저는 점이 찍힌 흰 돌 자리에 두었습니다. 점선 자리에 두었다면 제가 더 유리했습니다.';
 export function giftSentence({ gifts, moreGifts, giftTotal }) {
-  if (moreGifts) return `이 밖에도 3집 넘게 양보한 수가 ${COUNTS[moreGifts] ?? moreGifts} 번 더 있습니다.`;
+  if (moreGifts) return `이 밖에도 크게 양보한 수가 ${COUNTS[moreGifts] ?? moreGifts} 번 더 있습니다.`;
   if (gifts.length) return '';
-  return giftTotal < 1 ? '이번 판은 양보하지 않았습니다.' : `모두 합쳐 ${points(giftTotal)}을 양보했습니다.`;
+  return giftTotal < 1 ? '이번 판은 양보하지 않았습니다.' : '크게 양보한 수는 없고, 조금씩 양보했습니다.';
 }
 export const regret = (entry) => (entry.sure ? question(entry.fact) : NOT_SURE);
 export const regretReason = (entry, timesSeen = 1) => (entry.sure ? reason(entry.fact, timesSeen) : '');
 export const NO_REGRET = '크게 아쉬운 수가 없었습니다.';
 export const filledOwn = (times) => (times < 2 ? '' : `이미 끝난 내 집 안에 ${COUNTS[times] ?? times} 번 두었습니다. 그런 곳은 두지 않아도 내 집입니다.`);
 export const RETRY = { better: '원래 둔 수보다 나은 자리입니다.', same: '원래 둔 수와 비슷합니다.', worse: '원래 둔 수보다 아쉬운 자리입니다.' };
-export const HOME_SCREEN = "브라우저 메뉴의 '홈 화면에 추가'를 쓰면 앱처럼 열 수 있습니다. 처음 한 번은 다시 받을 수도 있습니다.";
+export const HOME_SCREEN = "브라우저 메뉴의 '홈 화면에 추가'를 쓰면 앱처럼 열 수 있습니다. 휴대폰에 따라 처음 한 번은 다시 받고, 두던 판은 따라가지 않습니다.";
+export const CANNOT_COUNT = { doubtful: '누구의 집인지 확실하지 않은 곳이 있습니다. 더 두어 보면 알 수 있습니다.', differs: '엔진의 계산과 제가 센 결과가 다릅니다.' };

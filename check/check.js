@@ -62,7 +62,7 @@ async function run() {
   $('go').textContent = '다시 시험';
 }
 
-if (await isolate()) {
+if (await isolate().catch(() => false)) {
   const last = recall();
   if (last) {
     $('result').textContent = '실패: 지난번에 페이지가 꺼졌습니다';
