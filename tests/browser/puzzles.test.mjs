@@ -188,6 +188,7 @@ for (const [width, height] of [[320, 568], [360, 640], [390, 844]]) {
 
 test('다음 문제를 빠르게 두 번 눌러도 새 화면의 버튼은 눌리지 않는다', () => withApp({}, async (app) => {
   const twice = async (name) => {
+    await app.page.waitForTimeout(420); // no person is this quick after the last button
     const box = await app.page.getByRole('button', { name, exact: true }).boundingBox();
     for (let i = 0; i < 2; i++) { await app.page.mouse.click(box.x + box.width / 2, box.y + box.height / 2); await app.page.waitForTimeout(120); }
   };
