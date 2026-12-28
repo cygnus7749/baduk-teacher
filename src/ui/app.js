@@ -126,7 +126,7 @@ function regretPage(state, review) {
   const entry = review.regret;
   if (!entry) return show({ title: '아쉬웠던 한 수', board: boardOf(state.moves), text: words.NO_REGRET, note, buttons: [[...fresh, 'main']] });
   const title = '가장 아쉬웠던 한 수';
-  const sub = `판이 끝났습니다 · ${entry.index + 1}번째 수를 다시 봅니다`;
+  const sub = `${entry.index + 1}번째 수를 다시 봅니다`;
   const played = state.moves.slice(0, entry.index + 1);
   const again = () => go({ name: 'regret', step: 'retry', ghost: null });
   if (page.step === 'retry') {

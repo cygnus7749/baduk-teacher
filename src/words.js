@@ -52,4 +52,4 @@ export const regretReason = (entry, timesSeen = 1) => (entry.sure ? reason(entry
 export const NO_REGRET = '크게 아쉬운 수가 없었습니다.';
 export const filledOwn = (times) => (times < 2 ? '' : `이미 끝난 내 집 안에 ${COUNTS[times] ?? times} 번 두었습니다. 그런 곳은 두지 않아도 내 집입니다.`);
 export const RETRY = { better: '원래 둔 수보다 나은 자리입니다.', same: '원래 둔 수와 비슷합니다.', worse: '원래 둔 수보다 아쉬운 자리입니다.' };
-export const HOME_SCREEN = "브라우저 메뉴에서 '홈 화면에 추가'를 누르면 앱처럼 열 수 있습니다. 휴대폰에 따라 처음 한 번은 다시 받습니다.";
+export const HOME_SCREEN = "브라우저 메뉴의 '홈 화면에 추가'를 쓰면 앱처럼 열 수 있습니다. 처음 한 번은 다시 받을 수도 있습니다.";
