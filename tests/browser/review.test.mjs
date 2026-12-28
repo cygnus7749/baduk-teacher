@@ -31,7 +31,7 @@ test('집 세기 → 양보한 곳 → 아쉬웠던 한 수 → 새 판', () => 
   assert.equal(await app.page.locator('#board .mark').count(), 1);
   await app.press('다음');
   await app.sees('14번째 수');
-  await app.sees('모두 합쳐 약');
+  assert.doesNotMatch(await app.page.locator('body').innerText(), /모두 합쳐/);
   await app.press('아쉬웠던 한 수 보기');
   await app.sees('다른 곳에 더 큰 자리가 있었습니다. 어디일까요?');
   assert.equal(await app.page.locator('#board .mark').count(), 0);

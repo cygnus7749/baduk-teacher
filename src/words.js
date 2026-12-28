@@ -46,7 +46,12 @@ export function result({ resigned, sure, margin }) {
   return `${area(Math.abs(margin))} ${margin > 0 ? '이겼습니다' : '졌습니다'}`;
 }
 export const gift = (entry) => `저는 점이 찍힌 흰 돌 자리에 두었습니다. 점선 자리에 두었다면 제가 ${points(entry.leadAfter - entry.leadBefore)} 더 유리했습니다.`;
-export const giftSentence = ({ giftTotal }) => (giftTotal < 1 ? '이번 판은 양보하지 않았습니다.' : `모두 합쳐 ${points(giftTotal)}을 양보했습니다.`);
+/** The sum is only for small gifts: over a long game the large ones add up to more than the board holds. */
+export function giftSentence({ gifts, moreGifts, giftTotal }) {
+  if (moreGifts) return `이 밖에도 3집 넘게 양보한 수가 ${COUNTS[moreGifts] ?? moreGifts} 번 더 있습니다.`;
+  if (gifts.length) return '';
+  return giftTotal < 1 ? '이번 판은 양보하지 않았습니다.' : `모두 합쳐 ${points(giftTotal)}을 양보했습니다.`;
+}
 export const regret = (entry) => (entry.sure ? question(entry.fact) : NOT_SURE);
 export const regretReason = (entry, timesSeen = 1) => (entry.sure ? reason(entry.fact, timesSeen) : '');
 export const NO_REGRET = '크게 아쉬운 수가 없었습니다.';

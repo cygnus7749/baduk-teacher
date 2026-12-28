@@ -49,3 +49,8 @@ test('확실하지 않은 수는 확실하지 않다고만 말한다', () => {
   const [entry] = log(['B', -8, { sure: false }]);
   assert.deepEqual([words.regret(entry), words.regretReason(entry)], ['이 부분은 저도 확실하지 않습니다.', '']);
 });
+
+test('큰 양보가 더 있으면 합계 대신 몇 번 더 있었는지 말한다', () => {
+  assert.equal(words.giftSentence(buildReview(gifts(9, 8, 7, 3, 2))), '이 밖에도 3집 넘게 양보한 수가 두 번 더 있습니다.');
+  assert.equal(words.giftSentence(buildReview(gifts(9, 8, 2))), '');
+});

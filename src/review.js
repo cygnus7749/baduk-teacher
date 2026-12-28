@@ -6,9 +6,11 @@ const change = (e) => e.leadAfter - e.leadBefore;
 export function buildReview(log) {
   const known = log.filter((e) => e.leadAfter !== null && e.best !== e.point);
   const gifts = known.filter((e) => e.color === 'W');
+  const big = gifts.filter((e) => change(e) >= BIG).sort((a, b) => change(b) - change(a));
   const regrets = known.filter((e) => e.color === 'B' && -change(e) >= BIG).sort((a, b) => change(a) - change(b));
   return {
-    gifts: gifts.filter((e) => change(e) >= BIG).sort((a, b) => change(b) - change(a)).slice(0, 2),
+    gifts: big.slice(0, 2),
+    moreGifts: Math.max(0, big.length - 2),
     giftTotal: Math.max(0, gifts.reduce((sum, e) => sum + change(e), 0)),
     regret: regrets[0] ?? null,
     filledOwn: log.filter((e) => e.filledOwn).length,
