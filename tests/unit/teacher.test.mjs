@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { grade, shouldAsk, findFact } from '../../src/teacher.js';
-import { question, reason, illegal } from '../../src/words.js';
+import { GIFT, question, reason, illegal } from '../../src/words.js';
 import { fromGtp, toGtp } from '../../src/engine.js';
 import { line } from './helpers.mjs';
 
@@ -40,7 +40,7 @@ test('들려 나가는 돌이 없으면 엔진이 나쁘다고 해도 잡힌다�
   const f = fact(scene, 'D8', { better: 'D9', reply: 'H8' });
   assert.equal(f.kind, 'unknown');
   assert.doesNotMatch(question(f) + reason(f, 1), /잡/);
-  assert.equal(reason(f, 1), '다른 곳이 더 컸습니다. 이유는 저도 쉬운 말로 설명하기 어렵습니다.');
+  assert.equal(reason(f, 1), '제 계산으로는 다른 곳이 더 컸습니다. 이유는 저도 쉬운 말로 설명하기 어렵습니다.');
 });
 
 test('잡을 수 있던 흰 돌을 놓쳤다', () => {
@@ -65,7 +65,7 @@ test('바로 옆의 다른 길로 이어질 수 있으면 끊긴다고 하지 �
 test('멀리 있는 더 큰 자리', () => {
   const f = fact(line('E5 E4'), 'A1', { better: 'D4', reply: 'D4', loss: 6.6 });
   assert.deepEqual([f.kind, f.marks.map(toGtp)], ['bigger', ['D4']]);
-  assert.equal(reason(f, 1), '표시한 자리가 더 컸습니다.');
+  assert.equal(reason(f, 1), '제 계산으로는 표시한 자리가 더 컸습니다.');
 });
 
 test('되묻는 말에는 자리 이름도 표시도 없다', () => {
@@ -89,4 +89,9 @@ test('바로 옆에 두어 다시 이을 수 있으면 끊긴다고 하지 않�
   // White E5 separates D5 and E6 only until Black plays D6
   const f = fact(line('D5 E4 E6 F5'), 'H2', { better: 'E5', reply: 'E5', loss: 6 });
   assert.notEqual(f.kind, 'cut');
+});
+
+test('엔진의 추정에 기대는 말에는 제 계산이라고 밝힌다', () => {
+  for (const kind of ['bigger', 'unknown']) for (const said of [question({ kind }), reason({ kind }, 1)]) assert.match(said, /^제 계산으로는/);
+  assert.match(GIFT, /제 계산으로는/);
 });

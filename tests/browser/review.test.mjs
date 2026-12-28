@@ -33,10 +33,10 @@ test('집 세기 → 양보한 곳 → 아쉬웠던 한 수 → 새 판', () => 
   await app.sees('14번째 수');
   assert.doesNotMatch(await app.page.locator('body').innerText(), /약 \d/);
   await app.press('아쉬웠던 한 수 보기');
-  await app.sees('다른 곳에 더 큰 자리가 있었습니다. 어디일까요?');
+  await app.sees('제 계산으로는 다른 곳에 더 큰 자리가 있었습니다. 어디일까요?');
   assert.equal(await app.page.locator('#board .mark').count(), 0);
   await app.press('이유를 듣는다');
-  await app.sees('표시한 자리가 더 컸습니다.');
+  await app.sees('제 계산으로는 표시한 자리가 더 컸습니다.');
   await app.press('새 판 두기');
   await app.wait(0);
   const { level } = await app.page.evaluate(() => JSON.parse(localStorage.getItem('baduk-teacher/v1')));
